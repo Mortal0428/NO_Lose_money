@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config.json"
+EXAMPLE_CONFIG_PATH = PROJECT_ROOT / "config.example.json"
+
+
+@dataclass(frozen=True)
+class NotificationConfig:
+    repeat_interval_seconds: int
+    max_repeat_count: int
+    sound: bool
+
+
+@dataclass(frozen=True)
+class Selectors:
+    success_text: str
+    already_done_text: str
+    login_required_text: str
+    manual_required_text: str
+    clock_button_text: str
+
+
+@dataclass(frozen=True)
+class LoginConfig:
+    enabled: bool
+    username: str
+    password: str
+    username_selector: str
+    password_selector: str
+    captcha_image_selector: str
+    captcha_input_selector: str
+    submit_selector: str
+    max_captcha_retries: int
+
+
+@dataclass(frozen=True)
+class WorklogConfig:
+    enabled: bool
+    module_text: str
+    add_text: str
+    textarea_selector: str
+    issue_description: str
+    solved: str
+    tomorrow_plan: str
+
+
+@dataclass(frozen=True)
+class AppConfig:
+    clock_url: str
+    clock_out_time: str
+    timeout_seconds: int
+    browser_profile_dir: Path
+    headless: bool
+    selectors: Selectors
+    notifications: NotificationConfig
+    login: LoginConfig
+    worklog: WorklogConfig
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    with path.open("r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def load_config(path: Path | None = None) -> AppConfig:
+    config_path = path or DEFAULT_CONFIG_PATH
+    if not config_path.exists():
+        config_path = EXAMPLE_CONFIG_PATH
+
+    raw = _load_json(config_path)
+    selectors = raw.get("selectors", {})
+    notifications = raw.get("notifications", {})
+    login = raw.get("login", {})
+    worklog = raw.get("worklog", {})
+
+    return AppConfig(
+        clock_url=str(raw["clock_url"]),
+        clock_out_time=str(raw.get("clock_out_time", "18:00")),
+        timeout_seconds=int(raw.get("timeout_seconds", 600)),
+        browser_profile_dir=(PROJECT_ROOT / str(raw.get("browser_profile_dir", "runtime/browser-profile"))).resolve(),
+        headless=bool(raw.get("headless", False)),
+        selectors=Selectors(
+            success_text=str(selectors.get("success_text", "打卡成功")),
+            already_done_text=str(selectors.get("already_done_text", "已打卡")),
+            login_required_text=str(selectors.get("login_required_text", "登录")),
+            manual_required_text=str(selectors.get("manual_required_text", "验证码")),
+            clock_button_text=str(selectors.get("clock_button_text", "下班打卡")),
+        ),
+        notifications=NotificationConfig(
+            repeat_interval_seconds=int(notifications.get("repeat_interval_seconds", 30)),
+            max_repeat_count=int(notifications.get("max_repeat_count", 20)),
+            sound=bool(notifications.get("sound", True)),
+        ),
+        login=LoginConfig(
+            enabled=bool(login.get("enabled", False)),
+            username=str(login.get("username", "")),
+            password=str(login.get("password", "")),
+            username_selector=str(login.get("username_selector", "input[placeholder*='工号'], input[type='text']")),
+            password_selector=str(login.get("password_selector", "input[type='password']")),
+            captcha_image_selector=str(login.get("captcha_image_selector", "img[alt*='验证码'], img[title*='更换'], img[src^='data:image']")),
+            captcha_input_selector=str(login.get("captcha_input_selector", "input[placeholder*='验证码']")),
+            submit_selector=str(login.get("submit_selector", "button[type='submit']")),
+            max_captcha_retries=int(login.get("max_captcha_retries", 5)),
+        ),
+        worklog=WorklogConfig(
+            enabled=bool(worklog.get("enabled", False)),
+            module_text=str(worklog.get("module_text", "工作日志")),
+            add_text=str(worklog.get("add_text", "新增日志")),
+            textarea_selector=str(worklog.get("textarea_selector", "textarea")),
+            issue_description=str(worklog.get("issue_description", "")),
+            solved=str(worklog.get("solved", "")),
+            tomorrow_plan=str(worklog.get("tomorrow_plan", "")),
+        ),
+    )

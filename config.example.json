@@ -1,0 +1,43 @@
+{
+  "clock_url": "https://example.com/clock",
+  "clock_out_time": "18:00",
+  "timeout_seconds": 600,
+  "browser_profile_dir": "runtime/browser-profile",
+  "headless": false,
+  "selectors": {
+    "success_text": "打卡成功",
+    "already_done_text": "已打卡",
+    "login_required_text": "登录",
+    "manual_required_text": "验证码",
+    "clock_button_text": "下班打卡"
+  },
+  "login": {
+    "enabled": false,
+    "username": "",
+    "password": "",
+    "username_selector": "input[placeholder*='工号'], input[type='text']",
+    "password_selector": "input[type='password']",
+    "captcha_image_selector": "img[alt*='验证码'], img[title*='更换'], img[src^='data:image']",
+    "captcha_input_selector": "input[placeholder*='验证码']",
+    "submit_selector": "button[type='submit']",
+    "max_captcha_retries": 5
+  },
+  "worklog": {
+    "enabled": false,
+    "module_text": "工作日志",
+    "add_text": "新增日志",
+    "textarea_selector": "textarea",
+    "issue_description": "余江区人民医院总院实施",
+    "solved": "是",
+    "tomorrow_plan": "余江"
+  },
+  "notifications": {
+    "repeat_interval_seconds": 30,
+    "max_repeat_count": 20,
+    "sound": true
+  },
+  "gui": {
+    "close_mode": "manual",
+    "auto_close_seconds": 8
+  }
+}
