@@ -61,14 +61,24 @@ class StepFailed(RuntimeError):
         self.detail = detail
 
 
+class StepCancelled(RuntimeError):
+    """Raised when user cancels automation via stop button."""
+    pass
+
+
 _T = TypeVar("_T")
 
 
 class StepRunner:
-    def __init__(self, run_id: str, delay_ms: int = 0) -> None:
+    def __init__(self, run_id: str, delay_ms: int = 0, cancel_event=None) -> None:
         self.run_id = run_id
         self.delay_ms = delay_ms
+        self.cancel_event = cancel_event
         self.records: list[StepRecord] = []
+
+    def _check_cancel(self) -> None:
+        if self.cancel_event is not None and self.cancel_event.is_set():
+            raise StepCancelled("用户手动停止")
 
     def run(
         self,
@@ -82,6 +92,7 @@ class StepRunner:
         last_detail = "未执行"
 
         for attempt in range(1, max_attempts + 1):
+            self._check_cancel()
             if self.delay_ms > 0 and attempt == 1:
                 import time
                 time.sleep(self.delay_ms / 1000.0)
@@ -510,10 +521,10 @@ def _complete_browser_context(context, config: AppConfig) -> None:
     _wait_until_browser_closed(context)
 
 
-def run_browser_flow(config: AppConfig) -> ClockResult:
+def run_browser_flow(config: AppConfig, cancel_event=None) -> ClockResult:
     config.browser_profile_dir.mkdir(parents=True, exist_ok=True)
     run_id = uuid.uuid4().hex
-    runner = StepRunner(run_id, delay_ms=config.gui.action_delay_ms)
+    runner = StepRunner(run_id, delay_ms=config.gui.action_delay_ms, cancel_event=cancel_event)
     write_event("automation_run_started", {"run_id": run_id, "clock_url": config.clock_url})
 
     try:

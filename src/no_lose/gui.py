@@ -697,7 +697,7 @@ class AppGui(tk.Tk):
                     return
                 if attempt > 1:
                     self.status_queue.put(f"第 {attempt}/{max_retries} 次重试...")
-                result = run_browser_flow(load_config(self.config_path))
+                result = run_browser_flow(load_config(self.config_path), cancel_event=self._cancel_event)
                 summary = result.step_summary()
                 failed = summary.get("failed", 0) + summary.get("exhausted", 0)
                 if result.status.value in ("success", "already_done"):
