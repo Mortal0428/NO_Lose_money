@@ -27,6 +27,8 @@
     "module_text": "工作日志",
     "add_text": "新增日志",
     "textarea_selector": "textarea",
+    "submit_text": "提交",
+    "submit_selector": "button",
     "issue_description": "余江区人民医院总院实施",
     "solved": "是",
     "tomorrow_plan": "余江"
@@ -37,7 +39,21 @@
     "sound": true
   },
   "gui": {
-    "close_mode": "manual",
-    "auto_close_seconds": 8
+    "close_browser_on_finish": true,
+    "auto_submit_worklog": false
+  },
+  "scheduler": {
+    "enabled": false,
+    "run_at": "18:00",
+    "time_source": "system",
+    "run_once_per_day": true
+  },
+  "pet": {
+    "enabled": true,
+    "minimize_to_pet": false,
+    "scale": 100,
+    "animation_interval_ms": 180,
+    "show_status_bubble": false,
+    "opacity": 100
   }
 }

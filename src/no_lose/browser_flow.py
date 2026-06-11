@@ -65,8 +65,9 @@ _T = TypeVar("_T")
 
 
 class StepRunner:
-    def __init__(self, run_id: str) -> None:
+    def __init__(self, run_id: str, delay_ms: int = 0) -> None:
         self.run_id = run_id
+        self.delay_ms = delay_ms
         self.records: list[StepRecord] = []
 
     def run(
@@ -81,6 +82,9 @@ class StepRunner:
         last_detail = "未执行"
 
         for attempt in range(1, max_attempts + 1):
+            if self.delay_ms > 0 and attempt == 1:
+                import time
+                time.sleep(self.delay_ms / 1000.0)
             self._record(name, StepStatus.STARTED, "开始执行", attempt)
             try:
                 result = action()
@@ -190,9 +194,20 @@ def _read_captcha_image(page: Page, captcha_image_selector: str) -> bytes:
     image = page.locator(captcha_image_selector).first
     image.wait_for(timeout=5000)
     src = image.get_attribute("src") or ""
-    if not src.startswith("data:image"):
-        raise RuntimeError("当前验证码图片不是页面内嵌 base64 图片")
-    return _extract_base64_image(src)
+    if src.startswith("data:image"):
+        return _extract_base64_image(src)
+    if src.startswith("blob:"):
+        raise RuntimeError("验证码是 blob URL，需要截图识别")
+    if src.startswith("http") or src.startswith("/"):
+        raise RuntimeError(f"验证码是远程 URL：{src}")
+    raise RuntimeError(f"当前验证码图片不是页面内嵌 base64 图片，src={src[:80]}")
+
+
+def _read_captcha_via_screenshot(page: Page, captcha_image_selector: str) -> bytes:
+    """Fallback: screenshot the captcha element and return PNG bytes for OCR."""
+    image = page.locator(captcha_image_selector).first
+    image.wait_for(timeout=5000)
+    return image.screenshot(timeout=5000)
 
 
 def _recognize_captcha(image_bytes: bytes) -> str:
@@ -253,12 +268,21 @@ def _try_login(page: Page, config: AppConfig, runner: StepRunner) -> ClockResult
 
     for _ in range(login.max_captcha_retries):
         try:
-            image_bytes = runner.run(
-                "captcha_read",
-                lambda: _read_captcha_image(page, login.captcha_image_selector),
-                recover=lambda: _refresh_captcha(page, config),
-                retries=2,
-            )
+            # Try base64 first, fall back to screenshot
+            try:
+                image_bytes = runner.run(
+                    "captcha_read",
+                    lambda: _read_captcha_image(page, login.captcha_image_selector),
+                    recover=lambda: _refresh_captcha(page, config),
+                    retries=2,
+                )
+            except StepFailed:
+                image_bytes = runner.run(
+                    "captcha_screenshot",
+                    lambda: _read_captcha_via_screenshot(page, login.captcha_image_selector),
+                    recover=lambda: _refresh_captcha(page, config),
+                    retries=2,
+                )
             captcha_text = runner.run(
                 "captcha_ocr",
                 lambda: _recognize_captcha(image_bytes),
@@ -315,6 +339,13 @@ def _fill_worklog_content(page: Page, config: AppConfig) -> None:
     textarea.fill(_worklog_content(config), timeout=5000)
 
 
+def _submit_worklog(page: Page, config: AppConfig) -> None:
+    submit = page.locator(config.worklog.submit_selector).filter(has_text=config.worklog.submit_text).first
+    submit.wait_for(timeout=8000)
+    submit.click(timeout=5000)
+    page.wait_for_timeout(1500)
+
+
 def _recover_to_previous_page(page: Page) -> None:
     page.go_back(wait_until="domcontentloaded", timeout=10_000)
     page.wait_for_timeout(1000)
@@ -361,25 +392,78 @@ def _fill_worklog(page: Page, config: AppConfig, runner: StepRunner) -> ClockRes
         recover=lambda: _recover_fill_worklog(page, config),
         retries=2,
     )
-    return ClockResult(ClockStatus.SUCCESS, "已填写新增工作日志，未提交")
+    if not config.gui.auto_submit_worklog:
+        return ClockResult(ClockStatus.SUCCESS, "已填写新增工作日志，未提交")
+
+    runner.run(
+        "submit_worklog",
+        lambda: _submit_worklog(page, config),
+        recover=lambda: _recover_fill_worklog(page, config),
+        retries=2,
+    )
+    return ClockResult(ClockStatus.SUCCESS, "已自动提交工作日志")
+
+
+def _detect_system_browser():
+    """Try to find Edge or Chrome on the system, return channel name or None."""
+    import os
+    import winreg
+    edge_paths = [
+        os.path.expandvars(r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"),
+        os.path.expandvars(r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"),
+    ]
+    for p in edge_paths:
+        if os.path.isfile(p):
+            return "msedge"
+    chrome_paths = [
+        os.path.expandvars(r"%ProgramFiles%\Google\Chrome\Application\chrome.exe"),
+        os.path.expandvars(r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"),
+    ]
+    for p in chrome_paths:
+        if os.path.isfile(p):
+            return "chrome"
+    return None
 
 
 def _new_browser_context(playwright, config: AppConfig):
+    channel = None
+    if config.gui.use_system_browser:
+        channel = _detect_system_browser()
     try:
         return playwright.chromium.launch_persistent_context(
             user_data_dir=str(config.browser_profile_dir),
             headless=config.headless,
             viewport={"width": 1366, "height": 900},
+            channel=channel,
         )
     except Exception:
-        browser = playwright.chromium.launch(headless=config.headless)
+        browser = playwright.chromium.launch(headless=config.headless, channel=channel)
         return browser.new_context(viewport={"width": 1366, "height": 900})
+
+
+def _wait_until_browser_closed(context) -> None:
+    while True:
+        try:
+            pages = context.pages
+            if not pages:
+                return
+            pages[0].wait_for_timeout(1000)
+        except Exception:
+            return
+
+
+def _complete_browser_context(context, config: AppConfig) -> None:
+    if config.gui.close_browser_on_finish or config.headless:
+        context.close()
+        return
+    write_event("automation_browser_kept_open", {"reason": "close_browser_on_finish_disabled"})
+    _wait_until_browser_closed(context)
 
 
 def run_browser_flow(config: AppConfig) -> ClockResult:
     config.browser_profile_dir.mkdir(parents=True, exist_ok=True)
     run_id = uuid.uuid4().hex
-    runner = StepRunner(run_id)
+    runner = StepRunner(run_id, delay_ms=config.gui.action_delay_ms)
     write_event("automation_run_started", {"run_id": run_id, "clock_url": config.clock_url})
 
     try:
@@ -438,7 +522,7 @@ def run_browser_flow(config: AppConfig) -> ClockResult:
                     ClockResult(ClockStatus.UNKNOWN, "页面已打开，但未定位到打卡入口或明确状态"),
                 )
             finally:
-                context.close()
+                _complete_browser_context(context, config)
     except StepFailed as exc:
         return _finish_result(run_id, runner, ClockResult(ClockStatus.UNKNOWN, f"步骤失败：{exc.step_name} / {exc.detail}"))
     except Exception as exc:

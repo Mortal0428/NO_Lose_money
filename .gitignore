@@ -1,7 +1,15 @@
 config.json
 runtime/
 logs/*.jsonl
+logs/*.txt
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+.cursor/
+.vscode/
+.playwright-mcp/
+build/
+dist/
+installer_output/
+*.egg-info/

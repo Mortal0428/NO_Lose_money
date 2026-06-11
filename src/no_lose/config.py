@@ -1,12 +1,19 @@
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+def _get_project_root() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[2]
+
+
+PROJECT_ROOT = _get_project_root()
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config.json"
 EXAMPLE_CONFIG_PATH = PROJECT_ROOT / "config.example.json"
 
@@ -46,9 +53,39 @@ class WorklogConfig:
     module_text: str
     add_text: str
     textarea_selector: str
+    submit_text: str
+    submit_selector: str
     issue_description: str
     solved: str
     tomorrow_plan: str
+
+
+@dataclass(frozen=True)
+class GuiConfig:
+    close_browser_on_finish: bool
+    auto_submit_worklog: bool
+    action_delay_ms: int
+    auto_retry_on_failure: bool
+    max_full_retries: int
+    use_system_browser: bool
+
+
+@dataclass(frozen=True)
+class SchedulerConfig:
+    enabled: bool
+    run_at: str
+    time_source: str
+    run_once_per_day: bool
+
+
+@dataclass(frozen=True)
+class PetConfig:
+    enabled: bool
+    minimize_to_pet: bool
+    scale: int
+    animation_interval_ms: int
+    show_status_bubble: bool
+    opacity: int
 
 
 @dataclass(frozen=True)
@@ -62,6 +99,9 @@ class AppConfig:
     notifications: NotificationConfig
     login: LoginConfig
     worklog: WorklogConfig
+    gui: GuiConfig
+    scheduler: SchedulerConfig
+    pet: PetConfig
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -79,6 +119,9 @@ def load_config(path: Path | None = None) -> AppConfig:
     notifications = raw.get("notifications", {})
     login = raw.get("login", {})
     worklog = raw.get("worklog", {})
+    gui = raw.get("gui", {})
+    scheduler = raw.get("scheduler", {})
+    pet = raw.get("pet", {})
 
     return AppConfig(
         clock_url=str(raw["clock_url"]),
@@ -114,8 +157,32 @@ def load_config(path: Path | None = None) -> AppConfig:
             module_text=str(worklog.get("module_text", "工作日志")),
             add_text=str(worklog.get("add_text", "新增日志")),
             textarea_selector=str(worklog.get("textarea_selector", "textarea")),
+            submit_text=str(worklog.get("submit_text", "提交")),
+            submit_selector=str(worklog.get("submit_selector", "button")),
             issue_description=str(worklog.get("issue_description", "")),
             solved=str(worklog.get("solved", "")),
             tomorrow_plan=str(worklog.get("tomorrow_plan", "")),
+        ),
+        gui=GuiConfig(
+            close_browser_on_finish=bool(gui.get("close_browser_on_finish", True)),
+            auto_submit_worklog=bool(gui.get("auto_submit_worklog", False)),
+            action_delay_ms=int(gui.get("action_delay_ms", 1000)),
+            auto_retry_on_failure=bool(gui.get("auto_retry_on_failure", True)),
+            max_full_retries=int(gui.get("max_full_retries", 3)),
+            use_system_browser=bool(gui.get("use_system_browser", False)),
+        ),
+        scheduler=SchedulerConfig(
+            enabled=bool(scheduler.get("enabled", False)),
+            run_at=str(scheduler.get("run_at", raw.get("clock_out_time", "18:00"))),
+            time_source=str(scheduler.get("time_source", "system")),
+            run_once_per_day=bool(scheduler.get("run_once_per_day", True)),
+        ),
+        pet=PetConfig(
+            enabled=bool(pet.get("enabled", True)),
+            minimize_to_pet=bool(pet.get("minimize_to_pet", False)),
+            scale=int(pet.get("scale", 100)),
+            animation_interval_ms=int(pet.get("animation_interval_ms", 180)),
+            show_status_bubble=bool(pet.get("show_status_bubble", False)),
+            opacity=int(pet.get("opacity", 100)),
         ),
     )
