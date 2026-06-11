@@ -83,7 +83,8 @@ class AppGui(tk.Tk):
         self.action_delay_var = tk.IntVar(value=int(gui.get("action_delay_ms", 1000)))
         self.auto_retry_var = tk.BooleanVar(value=bool(gui.get("auto_retry_on_failure", True)))
         self.max_retries_var = tk.IntVar(value=int(gui.get("max_full_retries", 3)))
-        self.use_system_browser_var = tk.BooleanVar(value=bool(gui.get("use_system_browser", False)))
+        self.use_system_browser_var = tk.StringVar(value=str(gui.get("browser_channel", "chromium")))
+        self._cancel_event = threading.Event()
         self.scheduler_enabled_var = tk.BooleanVar(value=bool(scheduler.get("enabled", False)))
         self.scheduler_run_at_var = tk.StringVar(value=str(scheduler.get("run_at", self.raw_config.get("clock_out_time", "18:00"))))
         self.scheduler_time_source_var = tk.StringVar(value=str(scheduler.get("time_source", "system")))
@@ -269,6 +270,9 @@ class AppGui(tk.Tk):
         self.settings_button.pack(side=tk.LEFT, padx=(8, 0))
         self.close_button = _btn(bar, "关闭", self._on_close_request, CARD, "#ff3b30")
         self.close_button.pack(side=tk.LEFT, padx=(8, 0))
+        self.stop_button = _btn(bar, "停止", self._stop_automation, "#ff3b30", "#ffffff", bold=True)
+        self.stop_button.pack(side=tk.LEFT, padx=(8, 0))
+        self.stop_button.configure(state=tk.DISABLED)
 
         # ── Right pane: log (draggable, hideable) ────
         self._log_pane = tk.Frame(self._hpaned, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
@@ -371,7 +375,13 @@ class AppGui(tk.Tk):
         _section("浏览器行为")
         _radio(self.close_browser_on_finish_var, "操作完成后自动关闭浏览器", True)
         _radio(self.close_browser_on_finish_var, "操作完成后保留浏览器窗口", False)
-        _check("使用系统已安装的浏览器（Chrome/Edge）", self.use_system_browser_var)
+        browser_row = ttk.Frame(root)
+        browser_row.pack(fill=tk.X, pady=(10, 0))
+        ttk.Label(browser_row, text="浏览器引擎").pack(side=tk.LEFT)
+        ttk.Combobox(browser_row, textvariable=self.use_system_browser_var,
+                      values=["chromium", "chrome", "msedge"],
+                      state="readonly", width=12).pack(side=tk.LEFT, padx=(10, 4))
+        ttk.Label(browser_row, text="chromium=内置, chrome/edge=系统已安装").pack(side=tk.LEFT)
 
         # ── 工作日志提交 ──
         _section("工作日志提交")
@@ -597,7 +607,7 @@ class AppGui(tk.Tk):
         gui["action_delay_ms"] = min(5000, max(200, int(self.action_delay_var.get())))
         gui["auto_retry_on_failure"] = bool(self.auto_retry_var.get())
         gui["max_full_retries"] = min(10, max(1, int(self.max_retries_var.get())))
-        gui["use_system_browser"] = bool(self.use_system_browser_var.get())
+        gui["browser_channel"] = str(self.use_system_browser_var.get())
 
         scheduler = data.setdefault("scheduler", {})
         scheduler["enabled"] = bool(self.scheduler_enabled_var.get())
@@ -635,12 +645,14 @@ class AppGui(tk.Tk):
             self.auto_close_job = None
 
         self.is_running = True
+        self._cancel_event.clear()
         self.run_button.configure(state=tk.DISABLED)
         self.demo_button.configure(state=tk.DISABLED)
         self.settings_button.configure(state=tk.DISABLED)
         self.save_button.configure(state=tk.DISABLED)
+        self.stop_button.configure(state=tk.NORMAL)
         self.status_var.set("正在启动浏览器并执行自动填写...")
-        self._append_log("开始执行自动填写。运行过程中窗口不会关闭。")
+        self._append_log("开始执行自动填写。运行过程中可点击「停止」中断。")
         self._mark_current_log_position()
         threading.Thread(target=self._run_automation, daemon=True).start()
 
@@ -656,10 +668,12 @@ class AppGui(tk.Tk):
             self.auto_close_job = None
 
         self.is_running = True
+        self._cancel_event.clear()
         self.run_button.configure(state=tk.DISABLED)
         self.demo_button.configure(state=tk.DISABLED)
         self.settings_button.configure(state=tk.DISABLED)
         self.save_button.configure(state=tk.DISABLED)
+        self.stop_button.configure(state=tk.NORMAL)
         self.status_var.set("正在启动本地前台演示...")
         self._append_log("开始本地前台演示。会打开一个模拟 OA 页面，不会访问真实系统。")
         self._mark_current_log_position()
@@ -678,6 +692,9 @@ class AppGui(tk.Tk):
         try:
             max_retries = 1 if not self.auto_retry_var.get() else max(1, self.max_retries_var.get())
             for attempt in range(1, max_retries + 1):
+                if self._cancel_event.is_set():
+                    self.status_queue.put("已手动停止自动化。")
+                    return
                 if attempt > 1:
                     self.status_queue.put(f"第 {attempt}/{max_retries} 次重试...")
                 result = run_browser_flow(load_config(self.config_path))
@@ -689,9 +706,13 @@ class AppGui(tk.Tk):
                     )
                     return
                 if attempt < max_retries:
-                    self.status_queue.put(f"本次未成功（{result.detail}），{3}秒后自动重试...")
+                    self.status_queue.put(f"本次未成功（{result.detail}），3秒后自动重试...")
                     import time
-                    time.sleep(3)
+                    for _ in range(6):
+                        if self._cancel_event.is_set():
+                            self.status_queue.put("已手动停止自动化。")
+                            return
+                        time.sleep(0.5)
             self.status_queue.put(f"执行完成：{result.status.value} / {result.detail} / 已重试 {max_retries} 次")
         except Exception as exc:
             self.status_queue.put(f"执行失败：{exc}")
@@ -709,6 +730,7 @@ class AppGui(tk.Tk):
                     self.demo_button.configure(state=tk.NORMAL)
                     self.settings_button.configure(state=tk.NORMAL)
                     self.save_button.configure(state=tk.NORMAL)
+                    self.stop_button.configure(state=tk.DISABLED)
                     self._handle_run_done()
                 else:
                     self.status_var.set(message)
@@ -753,6 +775,10 @@ class AppGui(tk.Tk):
         self._append_log(f"到达自动执行时间：{self.scheduler_run_at_var.get()}，开始自动填写。")
         self._set_pet_status("到点执行中")
         self._save_and_run()
+
+    def _stop_automation(self) -> None:
+        self._cancel_event.set()
+        self.status_queue.put("正在停止自动化...")
 
     def _handle_run_done(self) -> None:
         self._append_log("执行完成，界面保持打开。")

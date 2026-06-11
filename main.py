@@ -9,18 +9,6 @@ def _frozen_base() -> str | None:
     return None
 
 
-def _setup_playwright_driver() -> None:
-    """Point Playwright to its bundled driver when frozen."""
-    if not getattr(sys, "frozen", False):
-        return
-    meipass = getattr(sys, "_MEIPASS", None)
-    if meipass is None:
-        return
-    driver_dir = os.path.join(meipass, "playwright", "driver")
-    if os.path.isdir(driver_dir):
-        os.environ["PLAYWRIGHT_DRIVER_PATH"] = driver_dir
-
-
 def _patch_config_path() -> None:
     """Ensure config.json is loaded from beside the exe, not inside _MEIPASS."""
     base = _frozen_base()
@@ -35,7 +23,6 @@ def _patch_config_path() -> None:
 
 
 def main() -> None:
-    _setup_playwright_driver()
     _patch_config_path()
     from no_lose.gui import main as gui_main
     gui_main()

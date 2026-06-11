@@ -40,7 +40,11 @@
   },
   "gui": {
     "close_browser_on_finish": true,
-    "auto_submit_worklog": false
+    "auto_submit_worklog": false,
+    "action_delay_ms": 1000,
+    "auto_retry_on_failure": true,
+    "max_full_retries": 3,
+    "browser_channel": "chromium"
   },
   "scheduler": {
     "enabled": false,

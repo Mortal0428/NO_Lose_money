@@ -67,7 +67,7 @@ class GuiConfig:
     action_delay_ms: int
     auto_retry_on_failure: bool
     max_full_retries: int
-    use_system_browser: bool
+    browser_channel: str
 
 
 @dataclass(frozen=True)
@@ -169,7 +169,7 @@ def load_config(path: Path | None = None) -> AppConfig:
             action_delay_ms=int(gui.get("action_delay_ms", 1000)),
             auto_retry_on_failure=bool(gui.get("auto_retry_on_failure", True)),
             max_full_retries=int(gui.get("max_full_retries", 3)),
-            use_system_browser=bool(gui.get("use_system_browser", False)),
+            browser_channel=str(gui.get("browser_channel", "chromium")),
         ),
         scheduler=SchedulerConfig(
             enabled=bool(scheduler.get("enabled", False)),

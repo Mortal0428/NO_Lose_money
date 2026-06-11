@@ -210,12 +210,22 @@ def _read_captcha_via_screenshot(page: Page, captcha_image_selector: str) -> byt
     return image.screenshot(timeout=5000)
 
 
+_ocr_instance = None
+
+
+def _get_ocr():
+    global _ocr_instance
+    if _ocr_instance is None:
+        _ocr_instance = ddddocr.DdddOcr(show_ad=False)
+    return _ocr_instance
+
+
 def _recognize_captcha(image_bytes: bytes) -> str:
-    ocr = ddddocr.DdddOcr(show_ad=False)
+    ocr = _get_ocr()
     text = ocr.classification(image_bytes)
-    captcha_text = re.sub(r"\D", "", text)
-    if len(captcha_text) != 4:
-        raise RuntimeError(f"验证码识别结果不是 4 位数字：{text}")
+    captcha_text = re.sub(r"\W", "", text)
+    if not captcha_text or len(captcha_text) < 3 or len(captcha_text) > 6:
+        raise RuntimeError(f"验证码识别结果异常（{len(captcha_text)}位）：{text}")
     return captcha_text
 
 
@@ -407,7 +417,6 @@ def _fill_worklog(page: Page, config: AppConfig, runner: StepRunner) -> ClockRes
 def _detect_system_browser():
     """Try to find Edge or Chrome on the system, return channel name or None."""
     import os
-    import winreg
     edge_paths = [
         os.path.expandvars(r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"),
         os.path.expandvars(r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"),
@@ -425,19 +434,60 @@ def _detect_system_browser():
     return None
 
 
+def _ensure_chromium():
+    """Check if Playwright chromium browser is installed, install if missing."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    # Check common Playwright browser locations
+    locations = [
+        Path.home() / ".cache" / "ms-playwright",
+        Path(os.path.expandvars(r"%LOCALAPPDATA%\ms-playwright")),
+        Path(os.path.expandvars(r"%USERPROFILE%\.cache\ms-playwright")),
+    ]
+    for loc in locations:
+        if loc.is_dir() and any(loc.glob("chromium-*")):
+            return
+
+    # Also check the bundled driver path (for frozen builds)
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        bundled = Path(meipass) / "playwright" / "driver" / "package" / ".local-browsers"
+        if bundled.is_dir() and any(bundled.glob("chromium-*")):
+            return
+
+    # Not found — install
+    try:
+        subprocess.run(
+            [sys.executable, "-m", "playwright", "install", "chromium"],
+            timeout=300,
+            check=True,
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"Playwright Chromium 浏览器未安装且自动安装失败：{exc}\n"
+            f"请手动执行：python -m playwright install chromium"
+        )
+
+
 def _new_browser_context(playwright, config: AppConfig):
-    channel = None
-    if config.gui.use_system_browser:
-        channel = _detect_system_browser()
+    channel = config.gui.browser_channel
+    channel_value = None if channel == "chromium" else channel
+
+    # Auto-install Chromium if using bundled browser
+    if channel == "chromium":
+        _ensure_chromium()
+
     try:
         return playwright.chromium.launch_persistent_context(
             user_data_dir=str(config.browser_profile_dir),
             headless=config.headless,
             viewport={"width": 1366, "height": 900},
-            channel=channel,
+            channel=channel_value,
         )
     except Exception:
-        browser = playwright.chromium.launch(headless=config.headless, channel=channel)
+        browser = playwright.chromium.launch(headless=config.headless, channel=channel_value)
         return browser.new_context(viewport={"width": 1366, "height": 900})
 
 
