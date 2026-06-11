@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>No Lose Money</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <style>
+    :root {
+      --bg-gradient-light: linear-gradient(135deg, #ffd3ec 0%, #e0c3fc 50%, #b8c6ff 100%);
+      --bg-gradient-dark: linear-gradient(135deg, #0d0c15 0%, #151421 50%, #1c1a2e 100%);
+      
+      --card-bg-light: rgba(255, 255, 255, 0.42);
+      --card-border-light: rgba(255, 255, 255, 0.35);
+      --text-main-light: #1c1c1e;
+      --text-muted-light: #6e6e73;
+      --input-bg-light: rgba(255, 255, 255, 0.3);
+      --input-border-light: rgba(255, 255, 255, 0.25);
+      
+      --card-bg-dark: rgba(30, 29, 45, 0.55);
+      --card-border-dark: rgba(255, 255, 255, 0.08);
+      --text-main-dark: #f5f5f7;
+      --text-muted-dark: #a1a1a6;
+      --input-bg-dark: rgba(0, 0, 0, 0.25);
+      --input-border-dark: rgba(255, 255, 255, 0.1);
+
+      --accent-blue: #0071e3;
+      --accent-green: #10b981;
+      --accent-red: #ff3b30;
+      
+      --card-radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Outfit", -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", sans-serif;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      background: var(--bg-gradient-light);
+      transition: background 0.5s ease;
+    }
+
+    body.dark {
+      background: var(--bg-gradient-dark);
+    }
+
+    /* Theme-specific variables mapping */
+    body {
+      --card-bg: var(--card-bg-light);
+      --card-border: var(--card-border-light);
+      --text-main: var(--text-main-light);
+      --text-muted: var(--text-muted-light);
+      --input-bg: var(--input-bg-light);
+      --input-border: var(--input-border-light);
+    }
+
+    body.dark {
+      --card-bg: var(--card-bg-dark);
+      --card-border: var(--card-border-dark);
+      --text-main: var(--text-main-dark);
+      --text-muted: var(--text-muted-dark);
+      --input-bg: var(--input-bg-dark);
+      --input-border: var(--input-border-dark);
+    }
+
+    /* Glass Container */
+    .app-container {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      background: transparent;
+    }
+
+    /* Sidebar Layout */
+    .sidebar {
+      width: 240px;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      border-right: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      padding: 30px 20px;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    body.dark .sidebar {
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 35px;
+    }
+
+    .logo-mark {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #0071e3, #818cf8);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #fff;
+      font-size: 18px;
+      box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
+    }
+
+    .brand-name {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-grow: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: var(--text-main);
+      font-weight: 500;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      gap: 12px;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    body.dark .nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-item.active {
+      background: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 15px rgba(31, 38, 135, 0.05);
+      border: 1px solid var(--card-border);
+    }
+
+    body.dark .nav-item.active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .mascot-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid var(--card-border);
+      transition: all 0.2s ease;
+    }
+
+    .mascot-container:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+    }
+
+    body.dark .mascot-container:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .mascot-container:hover .sidebar-pet {
+      animation: bounce 0.6s ease infinite alternate;
+    }
+
+    .sidebar-pet {
+      width: 96px;
+      height: 104px;
+      background-image: url('aemeath-mini/spritesheet.webp');
+      background-size: 768px auto;
+      background-position: 0px 0px;
+      background-repeat: no-repeat;
+      margin: 0 auto;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-8px); }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Main Dashboard Layout */
+    .main-content {
+      flex-grow: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 30px;
+      overflow-y: auto;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .header-title-group h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .header-title-group p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.2s ease;
+    }
+
+    .header-btn:hover {
+      transform: scale(1.05);
+    }
+
+    /* Page container & animation */
+    .page-container {
+      display: flex;
+      flex-direction: column;
+      height: calc(100% - 70px);
+      animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      flex-grow: 1;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Dashboard Grid Panels */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 20px;
+      flex-grow: 1;
+      height: 100%;
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(25px) saturate(160%);
+      -webkit-backdrop-filter: blur(25px) saturate(160%);
+      border: 1px solid var(--card-border);
+      border-radius: var(--card-radius);
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.08);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.3s ease;
+    }
+
+    /* Top Left Status Box */
+    .status-panel {
+      grid-column: 1;
+      grid-row: 1;
+      gap: 12px;
+    }
+
+    .status-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 0;
+      font-weight: bold;
+      font-size: 14px;
+      text-align: center;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.2s ease;
+    }
+
+    .status-btn.emergency {
+      background: var(--accent-red);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(255, 59, 48, 0.3);
+    }
+
+    .status-btn.emergency:hover {
+      background: #e03126;
+    }
+
+    .status-btn.running {
+      background: var(--accent-green);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Top Right Info Panels */
+    .info-panels-row {
+      grid-column: 2;
+      grid-row: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .info-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .info-value-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 10px;
+    }
+
+    .info-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+
+    body.dark .progress-track {
+      background: rgba(0,0,0,0.2);
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent-blue);
+      width: 100%;
+      border-radius: 3px;
+    }
+
+    /* System Settings Page & grid */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      overflow-y: auto;
+      height: 100%;
+      padding-bottom: 24px;
+      align-content: start;
+    }
+
+    .settings-grid-full {
+      grid-column: 1 / span 2;
+    }
+
+    .settings-section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 15px;
+      border-left: 4px solid var(--accent-blue);
+      padding-left: 10px;
+    }
+
+    /* Form groups & inputs */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.25);
+    }
+
+    .form-textarea {
+      resize: none;
+      height: 60px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    /* Slider / Range controls */
+    .form-range {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      margin: 8px 0;
+    }
+
+    body.dark .form-range {
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .form-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0, 113, 227, 0.4);
+      transition: transform 0.1s ease;
+    }
+
+    .form-range::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .slider-value {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-blue);
+    }
+
+    /* Switch styling */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255,255,255,0.4);
+      transition: .3s;
+      border-radius: 24px;
+      border: 1px solid var(--card-border);
+    }
+
+    body.dark .slider {
+      background-color: rgba(0,0,0,0.3);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-blue);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .btn-apply {
+      width: 100%;
+      background: var(--accent-blue);
+      border: 0;
+      color: white;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s ease;
+      box-shadow: 0 4px 15px rgba(0, 113, 227, 0.25);
+    }
+
+    .btn-apply:hover {
+      background: #0062c3;
+    }
+
+    .btn-group-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 5px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-outline:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    /* Console Panel */
+    .console-panel {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .console-panel h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .console-container {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 20px;
+      flex-grow: 1;
+      height: calc(100% - 35px);
+      overflow: hidden;
+    }
+
+    .preview-doc-card {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      font-size: 12px;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    }
+
+    body.dark .preview-doc-card {
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    .terminal-card {
+      background: rgba(20, 20, 25, 0.95);
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 10px;
+    }
+
+    .terminal-title {
+      color: #9a9ab0;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    }
+
+    .terminal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .terminal-btn {
+      background: rgba(255,255,255,0.1);
+      border: 0;
+      color: #f5f5f7;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .terminal-btn:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .terminal-body {
+      flex-grow: 1;
+      overflow-y: auto;
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+      font-size: 12px;
+      color: #10b981;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 8px;
+    }
+
+    .terminal-line {
+      line-height: 1.5;
+      word-break: break-all;
+    }
+
+    .terminal-line .timestamp {
+      color: #718096;
+      margin-right: 6px;
+    }
+
+    .terminal-line.error {
+      color: var(--accent-red);
+    }
+
+    .terminal-line.info {
+      color: #60a5fa;
+    }
+
+    .terminal-line.success {
+      color: var(--accent-green);
+    }
+
+    /* Weekday checkbox pills */
+    .weekday-checkbox input:checked + .weekday-btn {
+      background: var(--accent-blue);
+      color: #fff;
+      border-color: var(--accent-blue);
+      box-shadow: 0 4px 10px rgba(0, 113, 227, 0.25);
+    }
+    
+    .weekday-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--card-border);
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text-main);
+      background: var(--input-bg);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .weekday-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Leave Calendar CSS */
+    .cal-day-header {
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--text-muted);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    
+    .cal-cell {
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      padding: 6px;
+      min-height: 48px;
+      background: var(--input-bg);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    
+    .cal-cell:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.02);
+    }
+    
+    .cal-cell.other-month {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+    
+    .cal-cell.excluded {
+      background: rgba(239, 68, 68, 0.15) !important;
+      border-color: rgba(239, 68, 68, 0.35) !important;
+    }
+    
+    .cal-cell.holiday {
+      background: rgba(239, 68, 68, 0.12) !important;
+      border-color: rgba(239, 68, 68, 0.3) !important;
+    }
+    
+    .cal-cell.workday {
+      background: rgba(59, 130, 246, 0.12) !important;
+      border-color: rgba(59, 130, 246, 0.3) !important;
+    }
+
+    .cal-cell.selected-for-reason {
+      border: 2px solid var(--accent-blue) !important;
+      box-shadow: 0 0 8px rgba(0, 113, 227, 0.35);
+    }
+    
+    .cal-badge {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      font-size: 9px;
+      font-weight: bold;
+      border-radius: 4px;
+      padding: 0 4px;
+      line-height: 1.4;
+      max-width: calc(100% - 8px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .cal-cell.holiday .cal-badge {
+      color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.18);
+    }
+    
+    .cal-cell.workday .cal-badge {
+      color: var(--accent-blue);
+      background: rgba(59, 130, 246, 0.18);
+    }
+    
+    .cal-cell.excluded .cal-badge {
+      color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.2);
+    }
+    
+    .cal-cell.active-workday {
+      border-color: var(--accent-blue);
+    }
+    
+    .cal-date-num {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    /* Custom Scrollbar for Glassmorphism */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+
+    body.dark ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+  </style>
+</head>
+<body class="dark">
+  <div class="app-container">
+    <!-- 左侧导航栏 -->
+    <div class="sidebar">
+      <div class="brand-section">
+        <div class="logo-mark">No</div>
+        <div class="brand-name">No Lose Money</div>
+      </div>
+      
+      <ul class="nav-list">
+        <li class="nav-item active" id="nav-dashboard" onclick="switchPage('dashboard')">
+          <span>数据仪表盘</span>
+        </li>
+        <li class="nav-item" id="nav-web" onclick="switchPage('web')">
+          <span>网页考勤</span>
+        </li>
+        <li class="nav-item" id="nav-kitchen" onclick="switchPage('kitchen')">
+          <span>任务调度</span>
+        </li>
+        <li class="nav-item" id="nav-security" onclick="switchPage('security')">
+          <span>安全防护</span>
+        </li>
+        <li class="nav-item" id="nav-user" onclick="switchPage('user')">
+          <span>用户中心</span>
+        </li>
+        <li class="nav-item" id="nav-settings" onclick="switchPage('settings')">
+          <span>系统设置</span>
+        </li>
+      </ul>
+      
+      <div class="mascot-container" onclick="handleMinimizeToPet()" style="cursor: pointer;" title="切换到桌宠模式">
+        <!-- 桌宠容器 -->
+        <div class="sidebar-pet"></div>
+        <div id="mascot-bubble" style="font-size: 11px; margin-top: 5px; color: var(--text-muted); text-align: center;">切换为桌宠</div>
+      </div>
+    </div>
+    
+    <!-- 主界面内容 -->
+    <div class="main-content">
+      <div class="header-bar">
+        <div class="header-title-group">
+          <h1 id="header-title">控制台仪表盘</h1>
+          <p id="header-desc">管理自动考勤与日志助手</p>
+        </div>
+        <div class="header-actions">
+          <div class="header-btn" id="theme-toggle" title="切换主题">☀️</div>
+          <div class="header-btn" onclick="handleCloseApp()" title="关闭程序" style="color: var(--accent-red);">✕</div>
+        </div>
+      </div>
+      
+      <!-- 1. 数据仪表盘页面 -->
+      <div id="page-dashboard" class="page-container">
+        <div class="dashboard-grid">
+          <!-- 左上角紧急停止面板 -->
+          <div class="glass-card status-panel">
+            <button class="status-btn emergency" onclick="fetch('/api/stopAutomation', {method: 'POST'})">紧急停止</button>
+            <button class="status-btn running" id="sys-status" style="background: var(--accent-green); cursor: default;">系统状态：运行就绪</button>
+          </div>
+          
+          <!-- 右上角考勤状态面板 -->
+          <div class="info-panels-row">
+            <div class="glass-card">
+              <span class="info-title">当前运行状态</span>
+              <div class="info-value-group">
+                <span class="info-value" id="op-status-val">等待中</span>
+                <span style="font-size: 12px; color: var(--text-muted);" id="op-progress-percent">100%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar" id="op-progress-bar" style="width: 100%;"></div>
+              </div>
+            </div>
+            
+            <div class="glass-card">
+              <span class="info-title">定时打卡倒计时</span>
+              <div class="info-value-group">
+                <span class="info-value" id="sched-countdown" style="font-size: 15px; line-height: 1.5;">获取中...</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar" style="width: 100%; background: var(--accent-blue);"></div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 左下角快速参数预览与运行主按钮 -->
+          <div class="glass-card main-control-panel" style="grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 15px;">
+            <h2 style="font-size: 16px; font-weight: 700; color: var(--text-main);">快速打卡控制</h2>
+            
+            <div class="preview-info-box" style="margin-top: 10px; display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 8px;">
+                <span style="color: var(--text-muted);">系统地址：</span>
+                <span id="info-url" style="color: var(--text-main); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; text-align: right;">-</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 8px;">
+                <span style="color: var(--text-muted);">当前工号：</span>
+                <span id="info-username" style="color: var(--text-main); font-weight: 500;">-</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 8px;">
+                <span style="color: var(--text-muted);">解决状态：</span>
+                <span id="info-solved" style="color: var(--text-main); font-weight: 500;">-</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding-bottom: 8px;">
+                <span style="color: var(--text-muted);">定时运行：</span>
+                <span id="info-sched" style="color: var(--text-main); font-weight: 500;">-</span>
+              </div>
+            </div>
+            
+            <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
+              <button class="btn-apply" onclick="saveAndRun()" style="margin-top: 0;">保存并立即运行</button>
+              <div class="btn-group-row">
+                <button class="btn-outline" onclick="runDemo()">运行模拟演示</button>
+                <button class="btn-outline" onclick="switchPage('settings')">修改配置项</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 右侧日志预览与终端 -->
+          <div class="glass-card console-panel">
+            <h2>日志预览与终端</h2>
+            
+            <div class="console-container">
+              <!-- 左侧日志预览 -->
+              <div class="preview-doc-card" id="log-preview-box">问题描述：
+是否解决：
+明日安排：</div>
+              
+              <!-- 右侧终端日志 -->
+              <div class="terminal-card">
+                <div class="terminal-header">
+                  <div class="terminal-title">实时运行日志</div>
+                  <div class="terminal-actions">
+                    <button class="terminal-btn" onclick="clearLogs()">清空日志</button>
+                    <button class="terminal-btn" onclick="reloadConsole()">重载终端</button>
+                  </div>
+                </div>
+                <div class="terminal-body" id="terminal-screen">
+                  <div class="terminal-line"><span class="timestamp">[系统]</span> 终端控制台已就绪。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 2. 网页考勤页面 (统计图表看板) -->
+      <div id="page-web" class="page-container" style="display: none;">
+        <div class="settings-grid">
+          <!-- 打卡统计看板数据卡 -->
+          <div class="glass-card" style="gap: 16px; padding: 24px;">
+            <div class="settings-section-title">打卡次数统计</div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center; flex-grow: 1; align-content: center;">
+              <div style="background: rgba(255,255,255,0.05); padding: 16px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="color: var(--text-muted); font-size: 12px; font-weight: 600;">总运行次数</div>
+                <div id="stat-total-runs" style="font-size: 32px; font-weight: 700; color: var(--accent-blue); margin-top: 6px;">0</div>
+              </div>
+              <div style="background: rgba(16, 185, 129, 0.05); padding: 16px; border-radius: 12px; border: 1px solid rgba(16, 185, 129, 0.15);">
+                <div style="color: var(--text-muted); font-size: 12px; font-weight: 600;">打卡成功</div>
+                <div id="stat-success-runs" style="font-size: 32px; font-weight: 700; color: var(--accent-green); margin-top: 6px;">0</div>
+              </div>
+              <div style="background: rgba(239, 68, 68, 0.05); padding: 16px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.15);">
+                <div style="color: var(--text-muted); font-size: 12px; font-weight: 600;">运行异常</div>
+                <div id="stat-failed-runs" style="font-size: 32px; font-weight: 700; color: var(--accent-red); margin-top: 6px;">0</div>
+              </div>
+            </div>
+            
+            <div style="border-top: 1px solid var(--card-border); padding-top: 15px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; min-height: 120px;">
+              <div style="font-size: 13px; color: var(--text-muted); font-weight: 500;">综合自动化率</div>
+              <div id="stat-success-rate-banner" style="font-size: 16px; font-weight: 700; color: var(--accent-green);">-</div>
+            </div>
+          </div>
+
+          <!-- 成功率环形图 -->
+          <div class="glass-card" style="align-items: center; justify-content: center; padding: 24px;">
+            <div class="settings-section-title" style="width: 100%;">考勤自动化成功率</div>
+            <div style="position: relative; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; margin: auto;">
+              <svg width="100%" height="100%" viewBox="0 0 100 100" style="transform: rotate(-90deg);">
+                <circle cx="50" cy="50" r="40" fill="transparent" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
+                <circle id="pie-success-ring" cx="50" cy="50" r="40" fill="transparent" stroke="url(#accent-gradient)" stroke-width="8" 
+                        stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round" style="transition: stroke-dashoffset 0.8s ease-out;" />
+                <defs>
+                  <linearGradient id="accent-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#3b82f6" />
+                    <stop offset="100%" stop-color="#10b981" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div style="position: absolute; display: flex; flex-direction: column; align-items: center;">
+                <span id="pie-success-text" style="font-size: 26px; font-weight: 700; color: var(--text-main);">0%</span>
+                <span style="font-size: 10px; color: var(--text-muted); font-weight: 600;">打卡成功率</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 柱状图 -->
+          <div class="glass-card settings-grid-full" style="padding: 24px; min-height: 240px;">
+            <div class="settings-section-title">最近 7 天打卡频次历史</div>
+            
+            <div id="bar-chart-container" style="display: flex; justify-content: space-between; align-items: flex-end; height: 160px; padding: 15px 15px 0 15px; margin-top: auto; border-bottom: 1px solid var(--card-border);">
+              <div style="display: flex; flex-direction: column; align-items: center; flex-grow: 1; gap: 8px; height: 100%; justify-content: flex-end;">
+                <div id="bar-val-0" style="font-size: 11px; font-weight: 600; color: var(--accent-blue); opacity: 0; transition: opacity 0.2s;">0</div>
+                <div id="bar-box-0" style="width: 20px; height: 0%; background: linear-gradient(180deg, var(--accent-blue) 0%, #a7f3d0 100%); border-radius: 8px 8px 0 0; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+                <span id="bar-date-0" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">-</span>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; flex-grow: 1; gap: 8px; height: 100%; justify-content: flex-end;">
+                <div id="bar-val-1" style="font-size: 11px; font-weight: 600; color: var(--accent-blue); opacity: 0; transition: opacity 0.2s;">0</div>
+                <div id="bar-box-1" style="width: 20px; height: 0%; background: linear-gradient(180deg, var(--accent-blue) 0%, #a7f3d0 100%); border-radius: 8px 8px 0 0; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+                <span id="bar-date-1" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">-</span>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; flex-grow: 1; gap: 8px; height: 100%; justify-content: flex-end;">
+                <div id="bar-val-2" style="font-size: 11px; font-weight: 600; color: var(--accent-blue); opacity: 0; transition: opacity 0.2s;">0</div>
+                <div id="bar-box-2" style="width: 20px; height: 0%; background: linear-gradient(180deg, var(--accent-blue) 0%, #a7f3d0 100%); border-radius: 8px 8px 0 0; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+                <span id="bar-date-2" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">-</span>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; flex-grow: 1; gap: 8px; height: 100%; justify-content: flex-end;">
+                <div id="bar-val-3" style="font-size: 11px; font-weight: 600; color: var(--accent-blue); opacity: 0; transition: opacity 0.2s;">0</div>
+                <div id="bar-box-3" style="width: 20px; height: 0%; background: linear-gradient(180deg, var(--accent-blue) 0%, #a7f3d0 100%); border-radius: 8px 8px 0 0; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+                <span id="bar-date-3" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">-</span>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; flex-grow: 1; gap: 8px; height: 100%; justify-content: flex-end;">
+                <div id="bar-val-4" style="font-size: 11px; font-weight: 600; color: var(--accent-blue); opacity: 0; transition: opacity 0.2s;">0</div>
+                <div id="bar-box-4" style="width: 20px; height: 0%; background: linear-gradient(180deg, var(--accent-blue) 0%, #a7f3d0 100%); border-radius: 8px 8px 0 0; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+                <span id="bar-date-4" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">-</span>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; flex-grow: 1; gap: 8px; height: 100%; justify-content: flex-end;">
+                <div id="bar-val-5" style="font-size: 11px; font-weight: 600; color: var(--accent-blue); opacity: 0; transition: opacity 0.2s;">0</div>
+                <div id="bar-box-5" style="width: 20px; height: 0%; background: linear-gradient(180deg, var(--accent-blue) 0%, #a7f3d0 100%); border-radius: 8px 8px 0 0; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+                <span id="bar-date-5" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">-</span>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; flex-grow: 1; gap: 8px; height: 100%; justify-content: flex-end;">
+                <div id="bar-val-6" style="font-size: 11px; font-weight: 600; color: var(--accent-blue); opacity: 0; transition: opacity 0.2s;">0</div>
+                <div id="bar-box-6" style="width: 20px; height: 0%; background: linear-gradient(180deg, var(--accent-blue) 0%, #a7f3d0 100%); border-radius: 8px 8px 0 0; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+                <span id="bar-date-6" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 3. 任务调度页面 (日历请假与法定节假日交互) -->
+      <div id="page-kitchen" class="page-container" style="display: none;">
+        <!-- 每周工作日设定 -->
+        <div class="glass-card" style="margin-bottom: 20px; padding: 18px 20px;">
+          <div class="settings-section-title" style="margin-bottom: 12px;">每周自动打卡工作日选择</div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <label class="weekday-checkbox">
+              <input type="checkbox" id="wd-1" onchange="saveWorkdays()" style="display:none;">
+              <span class="weekday-btn">一</span>
+            </label>
+            <label class="weekday-checkbox">
+              <input type="checkbox" id="wd-2" onchange="saveWorkdays()" style="display:none;">
+              <span class="weekday-btn">二</span>
+            </label>
+            <label class="weekday-checkbox">
+              <input type="checkbox" id="wd-3" onchange="saveWorkdays()" style="display:none;">
+              <span class="weekday-btn">三</span>
+            </label>
+            <label class="weekday-checkbox">
+              <input type="checkbox" id="wd-4" onchange="saveWorkdays()" style="display:none;">
+              <span class="weekday-btn">四</span>
+            </label>
+            <label class="weekday-checkbox">
+              <input type="checkbox" id="wd-5" onchange="saveWorkdays()" style="display:none;">
+              <span class="weekday-btn">五</span>
+            </label>
+            <label class="weekday-checkbox">
+              <input type="checkbox" id="wd-6" onchange="saveWorkdays()" style="display:none;">
+              <span class="weekday-btn">六</span>
+            </label>
+            <label class="weekday-checkbox">
+              <input type="checkbox" id="wd-7" onchange="saveWorkdays()" style="display:none;">
+              <span class="weekday-btn">日</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 排除/请假排除月历 -->
+        <div class="glass-card" style="flex-grow: 1; padding: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <div class="settings-section-title" style="margin: 0;">打卡排除日历 (点击日期进行排班管理；已智能同步国家法定节假日放假「休」与调休补班「班」)</div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <button class="terminal-btn" onclick="prevMonth()">&lt; 上个月</button>
+              <span id="calendar-month-year" style="font-size: 14px; font-weight: 700; color: var(--text-main); width: 110px; text-align: center;">-</span>
+              <button class="terminal-btn" onclick="nextMonth()">下个月 &gt;</button>
+              <button class="terminal-btn" id="btn-sync-holidays" onclick="syncHolidays()" style="background: linear-gradient(135deg, rgba(0, 113, 227, 0.18), rgba(0, 113, 227, 0.05)); border: 1px solid rgba(0, 113, 227, 0.35); color: var(--accent-blue); padding: 5px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0, 113, 227, 0.12); display: flex; align-items: center; gap: 6px;" onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 6px 16px rgba(0,113,227,0.25)'" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 12px rgba(0, 113, 227, 0.12)'">🔄 智能更新</button>
+            </div>
+          </div>
+          
+          <!-- 日历表格网格 -->
+          <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; flex-grow: 1;">
+            <div class="cal-day-header">一</div>
+            <div class="cal-day-header">二</div>
+            <div class="cal-day-header">三</div>
+            <div class="cal-day-header">四</div>
+            <div class="cal-day-header">五</div>
+            <div class="cal-day-header">六</div>
+            <div class="cal-day-header">日</div>
+            
+            <div id="calendar-grid" style="display: contents;"></div>
+          </div>
+          
+          <!-- 三态排班操作面板 -->
+          <div id="leave-reason-panel" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; padding: 12px 16px; background: rgba(255, 255, 255, 0.12); border-radius: 12px; border: 1px solid var(--card-border);">
+            <div style="font-size: 13px; color: var(--text-main); font-weight: 600; min-width: 180px;">
+              📅 <span id="selected-leave-date-label">请在日历上点击日期进行排班管理</span>
+            </div>
+            <div id="calendar-actions-group" style="display: none; align-items: center; gap: 10px; flex-grow: 1; justify-content: flex-end;">
+              <button class="terminal-btn" id="btn-action-work" onclick="setDayStatus('work')" style="background: rgba(0, 113, 227, 0.12); border-color: rgba(0, 113, 227, 0.25); color: var(--accent-blue); padding: 6px 12px; font-size: 12px; font-weight: bold;" title="强制该日期执行自动化打卡">💼 今日上班</button>
+              <button class="terminal-btn" id="btn-action-rest" onclick="setDayStatus('rest')" style="background: rgba(255, 59, 48, 0.12); border-color: rgba(255, 59, 48, 0.25); color: var(--accent-red); padding: 6px 12px; font-size: 12px; font-weight: bold;" title="该日期强制不执行打卡">🏖️ 今日不上班</button>
+              <button class="terminal-btn" id="btn-action-default" onclick="setDayStatus('default')" style="padding: 6px 12px; font-size: 12px; font-weight: bold; border-color: var(--card-border);" title="恢复遵循常规排班与国家节假日判定">🔄 恢复默认</button>
+              
+              <span style="font-size: 12px; color: var(--text-muted); margin-left: 8px;">备注:</span>
+              <input type="text" id="input-leave-reason" placeholder="选填，如：调休/请假/值班..." style="max-width: 150px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--text-main); outline: none;">
+              <button class="terminal-btn" id="btn-save-reason" onclick="saveLeaveReason()" style="padding: 6px 12px; font-size: 12px; font-weight: bold; background: var(--accent-green); border-color: var(--accent-green); color: white;">保存备注</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 4. 安全防护页面 -->
+      <div id="page-security" class="page-container" style="display: none;">
+        <div class="glass-card" style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; gap: 15px;">
+          <div style="font-size: 64px; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.1));">🛡️</div>
+          <h2 style="font-size: 20px; font-weight: 700; color: var(--text-main);">安全防护盾中心</h2>
+          <p style="font-size: 14px; color: var(--text-muted); max-width: 380px;">安全模拟模块已启用。考勤系统会自动对您的打卡指纹特征与交互轨迹进行动态混淆，防范追踪源头。</p>
+        </div>
+      </div>
+      
+      <!-- 5. 用户中心页面 (个人资料管理) -->
+      <div id="page-user" class="page-container" style="display: none;">
+        <div style="display: grid; grid-template-columns: 260px 1fr; gap: 20px; flex-grow: 1; height: 100%;">
+          <!-- 左侧发光头像卡片 -->
+          <div class="glass-card" style="align-items: center; justify-content: center; padding: 30px; text-align: center; gap: 15px;">
+            <div style="position: relative; width: 110px; height: 110px;">
+              <div style="width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, var(--accent-blue), #818cf8); display: flex; align-items: center; justify-content: center; font-size: 48px; color: #fff; box-shadow: 0 8px 24px rgba(0, 113, 227, 0.3); overflow: hidden;">
+                👤
+              </div>
+              <div style="position: absolute; top: -5px; left: -5px; width: 120px; height: 120px; border-radius: 50%; border: 2px dashed var(--accent-blue); animation: spin 12s linear infinite; opacity: 0.6;"></div>
+            </div>
+            
+            <h2 id="profile-display-name" style="font-size: 18px; font-weight: 700; color: var(--text-main); margin-top: 10px;">未绑定工号</h2>
+            <span style="font-size: 12px; padding: 4px 10px; border-radius: 20px; background: rgba(16, 185, 129, 0.15); color: var(--accent-green); font-weight: 600;">系统授权角色：考勤员工</span>
+          </div>
+          
+          <!-- 右侧属性面板 -->
+          <div class="glass-card" style="padding: 24px; gap: 16px;">
+            <div class="settings-section-title">个人考勤账号信息</div>
+            
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 12px;">
+                <span style="color: var(--text-muted); font-size: 13px;">打卡工号</span>
+                <span id="profile-username" style="color: var(--text-main); font-weight: 600; font-size: 15px;">-</span>
+              </div>
+              
+              <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 12px;">
+                <span style="color: var(--text-muted); font-size: 13px;">打卡密码</span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span id="profile-password" style="color: var(--text-main); font-weight: 600; font-size: 15px;">••••••</span>
+                  <button class="terminal-btn" id="toggle-profile-pass" onclick="toggleProfilePassword()" style="padding: 3px 6px;">显示</button>
+                </div>
+              </div>
+              
+              <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 12px;">
+                <span style="color: var(--text-muted); font-size: 13px;">目标OA网址</span>
+                <a id="profile-url" href="#" target="_blank" style="color: var(--accent-blue); font-weight: 500; font-size: 13px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px;">-</a>
+              </div>
+              
+              <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 12px;">
+                <span style="color: var(--text-muted); font-size: 13px;">排班模式</span>
+                <span id="profile-workdays" style="color: var(--text-main); font-weight: 500; font-size: 13px;">周一到周五自动打卡</span>
+              </div>
+              
+              <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px;">
+                <span style="color: var(--text-muted); font-size: 13px;">本月请假排除天数</span>
+                <span id="profile-leave-count" style="color: var(--accent-red); font-weight: 600; font-size: 14px;">0 天</span>
+              </div>
+            </div>
+            
+            <div style="margin-top: auto; display: flex; justify-content: flex-end;">
+              <button class="btn-apply" onclick="switchPage('settings')" style="margin: 0; width: 160px; padding: 10px;">去往修改资料</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. 系统设置页面 -->
+      <div id="page-settings" class="page-container" style="display: none;">
+        <div class="settings-grid">
+          <!-- 基础设置 -->
+          <div class="glass-card">
+            <div class="settings-section-title">基础打卡配置</div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="form-group">
+                <label class="form-label">系统地址 链接</label>
+                <input type="text" class="form-input" id="clock-url" placeholder="http://example.com/login">
+              </div>
+              <div class="form-group">
+                <label class="form-label">工号</label>
+                <input type="text" class="form-input" id="username" placeholder="请输入打卡工号">
+              </div>
+              <div class="form-group">
+                <label class="form-label">密码</label>
+                <input type="password" class="form-input" id="password" placeholder="请输入打卡密码">
+              </div>
+              <div class="form-group">
+                <label class="form-label">今日问题描述</label>
+                <textarea class="form-textarea" id="issue-description" placeholder="今日日志中的问题描述"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">是否解决</label>
+                <select class="form-select" id="solved">
+                  <option value="是">是</option>
+                  <option value="否">否</option>
+                  <option value="解决中">解决中</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">明日计划安排</label>
+                <textarea class="form-textarea" id="tomorrow-plan" placeholder="明日日志计划安排"></textarea>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 自动化与浏览器行为 -->
+          <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="settings-section-title">自动化与驱动设定</div>
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="form-group">
+                  <label class="form-label">浏览器渠道驱动</label>
+                  <select class="form-select" id="browser-channel">
+                    <option value="chrome">谷歌浏览器 (Chrome)</option>
+                    <option value="msedge">微软浏览器 (Edge)</option>
+                    <option value="chromium">开源谷歌 (Chromium)</option>
+                    <option value="firefox">火狐浏览器 (Firefox)</option>
+                    <option value="webkit">苹果浏览器内核 (Webkit)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">单步操作延迟 (毫秒)</label>
+                  <input type="number" class="form-input" id="action-delay-ms" placeholder="800">
+                </div>
+                <div class="toggle-row">
+                  <span class="form-label">无头模式 (后台静默运行)</span>
+                  <label class="switch">
+                    <input type="checkbox" id="headless">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-row">
+                  <span class="form-label">自动提交考勤工作日志</span>
+                  <label class="switch">
+                    <input type="checkbox" id="auto-submit-worklog">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-row">
+                  <span class="form-label">完成后自动关闭浏览器</span>
+                  <label class="switch">
+                    <input type="checkbox" id="close-browser-on-finish">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            
+            <div style="border-top: 1px solid var(--card-border); padding-top: 15px; margin-top: 15px;">
+              <div class="settings-section-title">容错与任务调度</div>
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="toggle-row">
+                  <span class="form-label">失败是否自动重试流程</span>
+                  <label class="switch">
+                    <input type="checkbox" id="auto-retry-on-failure">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">最大重试轮次</label>
+                  <input type="number" class="form-input" id="max-full-retries" placeholder="3">
+                </div>
+                <div class="toggle-row">
+                  <span class="form-label">启用定时自动执行</span>
+                  <label class="switch">
+                    <input type="checkbox" id="scheduler-enabled">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">定时执行时间 (格式如 18:00)</label>
+                  <input type="text" class="form-input" id="scheduler-run-at" placeholder="18:00">
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 桌宠参数配置 -->
+          <div class="glass-card settings-grid-full">
+            <div class="settings-section-title">高级桌面宠物微调</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="toggle-row">
+                  <span class="form-label">启用桌面宠物</span>
+                  <label class="switch">
+                    <input type="checkbox" id="pet-enabled">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-row">
+                  <span class="form-label">关闭/最小化主窗口时变为桌宠模式</span>
+                  <label class="switch">
+                    <input type="checkbox" id="minimize-to-pet">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-row">
+                  <span class="form-label">展示桌宠物状态提示气泡</span>
+                  <label class="switch">
+                    <input type="checkbox" id="pet-status-bubble">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+              
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="form-group">
+                  <div style="display: flex; justify-content: space-between;">
+                    <label class="form-label">桌面宠物大小缩放</label>
+                    <span class="slider-value" id="val-pet-scale">60%</span>
+                  </div>
+                  <input type="range" class="form-range" id="pet-scale" min="30" max="300" step="5" oninput="document.getElementById('val-pet-scale').innerText = this.value + '%'">
+                </div>
+                <div class="form-group">
+                  <div style="display: flex; justify-content: space-between;">
+                    <label class="form-label">动画更新间隔时间 (毫秒/帧)</label>
+                    <span class="slider-value" id="val-pet-interval">210ms</span>
+                  </div>
+                  <input type="range" class="form-range" id="pet-animation-interval" min="30" max="2000" step="10" oninput="document.getElementById('val-pet-interval').innerText = this.value + 'ms'">
+                </div>
+                <div class="form-group">
+                  <div style="display: flex; justify-content: space-between;">
+                    <label class="form-label">桌面宠物透明度</label>
+                    <span class="slider-value" id="val-pet-opacity">85%</span>
+                  </div>
+                  <input type="range" class="form-range" id="pet-opacity" min="20" max="100" step="5" oninput="document.getElementById('val-pet-opacity').innerText = this.value + '%'">
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 操作控制栏 -->
+          <div class="glass-card settings-grid-full" style="flex-direction: row; gap: 15px; justify-content: flex-end; padding: 15px 20px;">
+            <button class="btn-outline" onclick="switchPage('dashboard')" style="margin: 0; width: 140px; padding: 11px;">返回仪表盘</button>
+            <button class="btn-apply" onclick="saveOnly()" style="margin: 0; width: 180px; padding: 11px;">保存系统配置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认关闭应用模态框 -->
+  <div id="close-confirm-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); z-index: 9999; align-items: center; justify-content: center; animation: fadeIn 0.2s ease-out;">
+    <div class="glass-card" style="width: 420px; padding: 25px; border-radius: 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); border: 1px solid var(--card-border); background: var(--card-bg);">
+      <h2 style="font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 12px;">关闭 No Lose Money</h2>
+      <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5;">请选择关闭程序的方式。最小化至后台将继续运行定时打卡任务，并拉起桌面宠物。</p>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button class="status-btn emergency" onclick="confirmCloseApp('close')" style="background: var(--accent-red); margin: 0; font-weight: 600;">彻底退出程序</button>
+        <button class="status-btn running" onclick="confirmCloseApp('minimize')" style="background: var(--accent-blue); margin: 0; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 113, 227, 0.3);">最小化至后台 (桌宠模式)</button>
+        <button class="btn-outline" onclick="closeConfirmModal()" style="margin: 0; padding: 12px; font-size: 14px;">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 日志模板
+    const logTemplate = "问题描述：{issue}\n是否解决：{solved}\n明日安排：{tomorrow}";
+    
+    // 配置临时数据
+    let rawConfig = {};
+    
+    // 日历状态
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth(); // 0-11
+    let selectedCalendarDate = "";
+    let selectedDateForReason = "";
+    
+    // 全局节假日字典
+    let globalHolidays = {};
+    
+    // 用户资料密码明文状态
+    let showProfilePass = false;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      // 载入配置并初始化表单
+      fetchConfig();
+
+      // 注册实时日志轮询（每 300ms 运行一次）
+      setInterval(function() {
+        fetch('/api/pollStatus', { method: 'POST' })
+          .then(res => res.json())
+          .then(function(messages) {
+            if (messages && messages.length > 0) {
+              messages.forEach(function(msg) {
+                appendStatusToTerminal(msg);
+              });
+            }
+          });
+      }, 300);
+
+      // 注册调度信息轮询（每 1000ms 运行一次）
+      setInterval(function() {
+        fetch('/api/pollScheduler', { method: 'POST' })
+          .then(res => res.json())
+          .then(function(res) {
+            if (res && res.statusText) {
+              document.getElementById('sched-countdown').innerText = res.statusText;
+            }
+          });
+      }, 1000);
+      
+      // 初始化进入仪表盘页面
+      switchPage('dashboard');
+    });
+
+    // 获取并更新配置和法定节假日安排
+    function fetchConfig() {
+      fetch('/api/loadConfig', { method: 'POST' })
+        .then(res => res.json())
+        .then(function(config) {
+          rawConfig = config;
+          
+          fetch('/api/loadHolidays', { method: 'POST' })
+            .then(res => res.json())
+            .then(function(hdata) {
+              globalHolidays = hdata;
+              populateForm(config);
+              renderCalendar();
+              renderCharts();
+            })
+            .catch(function() {
+              populateForm(config);
+              renderCalendar();
+              renderCharts();
+            });
+        });
+    }
+
+    // 侧边栏子页面切换
+    function switchPage(pageId) {
+      const pages = ['dashboard', 'web', 'kitchen', 'security', 'user', 'settings'];
+      pages.forEach(function(p) {
+        const el = document.getElementById('page-' + p);
+        if (el) el.style.display = 'none';
+        
+        const nav = document.getElementById('nav-' + p);
+        if (nav) nav.classList.remove('active');
+      });
+      
+      const targetPage = document.getElementById('page-' + pageId);
+      if (targetPage) targetPage.style.display = 'flex';
+      
+      const targetNav = document.getElementById('nav-' + pageId);
+      if (targetNav) targetNav.classList.add('active');
+      
+      // 动态更新 Header Title & Desc
+      const titleEl = document.getElementById('header-title');
+      const descEl = document.getElementById('header-desc');
+      
+      if (pageId === 'dashboard') {
+        titleEl.innerText = '控制台仪表盘';
+        descEl.innerText = '管理自动考勤与日志助手';
+      } else if (pageId === 'settings') {
+        titleEl.innerText = '系统高级设置';
+        descEl.innerText = '配置自动打卡动作参数与桌面宠物外观属性';
+      } else if (pageId === 'web') {
+        titleEl.innerText = '考勤打卡统计图表';
+        descEl.innerText = '查看自动化流程运行计数、历史成功率及打卡频次';
+      } else if (pageId === 'kitchen') {
+        titleEl.innerText = '打卡任务排班调度';
+        descEl.innerText = '设置工作日打卡时间，并可在日历上标记请假排除日期';
+      } else if (pageId === 'user') {
+        titleEl.innerText = '考勤账户中心';
+        descEl.innerText = '查看工号凭据、打卡目标地址以及本月请假状态';
+      } else {
+        const pageNames = {
+          'security': '安全防护'
+        };
+        titleEl.innerText = pageNames[pageId] || '功能面板';
+        descEl.innerText = '安全模拟模块已就绪，防止考勤指纹溯源...';
+      }
+    }
+
+    // 主题切换按钮
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', function() {
+      document.body.classList.toggle('dark');
+      if (document.body.classList.contains('dark')) {
+        themeBtn.innerText = '☀️';
+      } else {
+        themeBtn.innerText = '🌙';
+      }
+    });
+
+    // 表单及预览信息回显
+    function populateForm(config) {
+      // 系统设置表单反填
+      document.getElementById('clock-url').value = config.clock_url || '';
+      
+      const login = config.login || {};
+      document.getElementById('username').value = login.username || '';
+      document.getElementById('password').value = login.password || '';
+      
+      const worklog = config.worklog || {};
+      document.getElementById('issue-description').value = worklog.issue_description || '';
+      document.getElementById('solved').value = worklog.solved || '是';
+      document.getElementById('tomorrow-plan').value = worklog.tomorrow_plan || '';
+      
+      document.getElementById('headless').checked = !!config.headless;
+      
+      const gui = config.gui || {};
+      document.getElementById('close-browser-on-finish').checked = !!gui.close_browser_on_finish;
+      document.getElementById('auto-submit-worklog').checked = !!gui.auto_submit_worklog;
+      document.getElementById('browser-channel').value = gui.browser_channel || 'chrome';
+      document.getElementById('action-delay-ms').value = gui.action_delay_ms || 800;
+      document.getElementById('auto-retry-on-failure').checked = gui.auto_retry_on_failure !== false;
+      document.getElementById('max-full-retries').value = gui.max_full_retries || 3;
+      
+      const scheduler = config.scheduler || {};
+      document.getElementById('scheduler-enabled').checked = !!scheduler.enabled;
+      document.getElementById('scheduler-run-at').value = scheduler.run_at || '18:00';
+      
+      // 桌宠参数反填
+      const pet = config.pet || {};
+      document.getElementById('pet-enabled').checked = pet.enabled !== false;
+      document.getElementById('minimize-to-pet').checked = !!pet.minimize_to_pet;
+      document.getElementById('pet-status-bubble').checked = !!pet.show_status_bubble;
+      
+      const scale = pet.scale || 60;
+      document.getElementById('pet-scale').value = scale;
+      document.getElementById('val-pet-scale').innerText = scale + '%';
+      
+      const interval = pet.animation_interval_ms || 210;
+      document.getElementById('pet-animation-interval').value = interval;
+      document.getElementById('val-pet-interval').innerText = interval + 'ms';
+      
+      const opacity = pet.opacity || 85;
+      document.getElementById('pet-opacity').value = opacity;
+      document.getElementById('val-pet-opacity').innerText = opacity + '%';
+      
+      // 数据仪表盘快速预览区数据反填
+      document.getElementById('info-url').innerText = config.clock_url || '-';
+      document.getElementById('info-username').innerText = login.username || '-';
+      document.getElementById('info-solved').innerText = worklog.solved || '-';
+      document.getElementById('info-sched').innerText = scheduler.enabled ? ('已启用: ' + scheduler.run_at) : '未启用';
+      
+      // 用户个人中心反填
+      document.getElementById('profile-display-name').innerText = login.username ? ('工号: ' + login.username) : '未绑定工号';
+      document.getElementById('profile-username').innerText = login.username || '-';
+      
+      // 掩码密码处理
+      updateProfilePasswordText();
+      
+      const profileUrl = document.getElementById('profile-url');
+      profileUrl.innerText = config.clock_url || '-';
+      profileUrl.href = config.clock_url || '#';
+      
+      // 排班工作日文字展示
+      const workdays = scheduler.workdays || [1, 2, 3, 4, 5];
+      const weekdaysCh = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+      const daysText = workdays.map(d => weekdaysCh[d - 1]).join('、');
+      document.getElementById('profile-workdays').innerText = daysText ? (daysText + ' 自动打卡') : '未设定任何打卡日';
+      
+      const excludeDates = scheduler.exclude_dates || [];
+      document.getElementById('profile-leave-count').innerText = excludeDates.length + ' 天';
+
+      // 任务调度排班星期按钮反填
+      for (let i = 1; i <= 7; i++) {
+        const check = document.getElementById('wd-' + i);
+        if (check) {
+          check.checked = workdays.includes(i);
+        }
+      }
+      
+      updatePreview();
+      
+      // 绑定表单修改事件实时渲染预览
+      const previewTriggers = ['issue-description', 'solved', 'tomorrow-plan'];
+      previewTriggers.forEach(id => {
+        const el = document.getElementById(id);
+        el.removeEventListener('input', updatePreview);
+        el.addEventListener('input', updatePreview);
+      });
+    }
+
+    // 个人资料卡密码明文掩码切换
+    function toggleProfilePassword() {
+      showProfilePass = !showProfilePass;
+      const btn = document.getElementById('toggle-profile-pass');
+      btn.innerText = showProfilePass ? '隐藏' : '显示';
+      updateProfilePasswordText();
+    }
+
+    function updateProfilePasswordText() {
+      const passText = document.getElementById('profile-password');
+      const actualPass = (rawConfig.login && rawConfig.login.password) ? rawConfig.login.password : '';
+      if (showProfilePass) {
+        passText.innerText = actualPass || '-';
+      } else {
+        passText.innerText = actualPass ? '••••••' : '-';
+      }
+    }
+
+    // 渲染 SVG 成功率饼图和最近 7 天打卡柱状图
+    function renderCharts() {
+      const stats = rawConfig.stats || {
+        total_runs: 0,
+        success_runs: 0,
+        failed_runs: 0,
+        history: []
+      };
+      
+      // 填充统计文字
+      document.getElementById('stat-total-runs').innerText = stats.total_runs || 0;
+      document.getElementById('stat-success-runs').innerText = stats.success_runs || 0;
+      document.getElementById('stat-failed-runs').innerText = stats.failed_runs || 0;
+      
+      let rate = 0;
+      if (stats.total_runs > 0) {
+        rate = Math.round((stats.success_runs / stats.total_runs) * 100);
+      }
+      
+      document.getElementById('pie-success-text').innerText = rate + '%';
+      document.getElementById('stat-success-rate-banner').innerText = stats.total_runs > 0 ? ('打卡总成功率: ' + rate + '%') : '暂无运行记录';
+      
+      // 动效化成功率环形饼图 (2*pi*r, r=40, 周长为 251.2)
+      const ring = document.getElementById('pie-success-ring');
+      if (ring) {
+        const offset = 251.2 - (251.2 * rate) / 100;
+        ring.style.strokeDashoffset = offset;
+      }
+      
+      // 动态更新 7 天柱子数据
+      const history = stats.history || [];
+      const maxCount = history.reduce((max, item) => Math.max(max, item.count || 0), 1);
+      
+      for (let i = 0; i < 7; i++) {
+        const dateEl = document.getElementById('bar-date-' + i);
+        const boxEl = document.getElementById('bar-box-' + i);
+        const valEl = document.getElementById('bar-val-' + i);
+        
+        if (i < history.length) {
+          const item = history[i];
+          if (dateEl) dateEl.innerText = item.date || '-';
+          if (valEl) valEl.innerText = item.count || 0;
+          
+          const pct = Math.round(((item.count || 0) / maxCount) * 80); // 留白20%防顶头
+          if (boxEl) {
+            boxEl.style.height = pct + '%';
+            boxEl.onmouseover = function() { valEl.style.opacity = 1; };
+            boxEl.onmouseout = function() { valEl.style.opacity = 0; };
+          }
+        } else {
+          // 填充空值
+          if (dateEl) dateEl.innerText = '-';
+          if (valEl) valEl.innerText = '0';
+          if (boxEl) {
+            boxEl.style.height = '0%';
+            boxEl.onmouseover = null;
+            boxEl.onmouseout = null;
+          }
+        }
+      }
+    }
+
+    // 渲染任务排班与排除日期日历 (智能融合法定节假日/工作日并解析节日名称)
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      
+      const monthsCh = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+      document.getElementById('calendar-month-year').innerText = currentYear + '年 ' + monthsCh[currentMonth];
+      
+      // 计算当月第一天是星期几 (0:周日 - 6:周六)，转换为周一开始 (0-6)
+      const firstDayIdx = new Date(currentYear, currentMonth, 1).getDay();
+      const startOffset = firstDayIdx === 0 ? 6 : firstDayIdx - 1;
+      
+      const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const prevTotalDays = new Date(currentYear, currentMonth, 0).getDate();
+      
+      // 1. 渲染上月期末占位
+      for (let i = startOffset - 1; i >= 0; i--) {
+        const dayNum = prevTotalDays - i;
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell other-month';
+        cell.innerHTML = `<span class="cal-date-num">${dayNum}</span>`;
+        grid.appendChild(cell);
+      }
+      
+      // 2. 渲染本月日期
+      const scheduler = rawConfig.scheduler || {};
+      const excludeDates = scheduler.exclude_dates || [];
+      const forceWorkDates = scheduler.force_work_dates || [];
+      const leaveReasons = scheduler.leave_reasons || {};
+      const workdays = scheduler.workdays || [1, 2, 3, 4, 5];
+      
+      const yearStr = String(currentYear);
+      const yearHolidays = globalHolidays[yearStr] || {};
+      const officialHolidays = yearHolidays.holidays || [];
+      const officialWorkdays = yearHolidays.workdays || [];
+      
+      for (let day = 1; day <= totalDays; day++) {
+        const dateStr = currentYear + '-' + String(currentMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell';
+        
+        // 默认填充数字
+        cell.innerHTML = `<span class="cal-date-num">${day}</span>`;
+        
+        // 计算这一天是星期几 (1-7, 周一至周日)
+        const dateObj = new Date(currentYear, currentMonth, day);
+        const wday = dateObj.getDay() === 0 ? 7 : dateObj.getDay();
+        
+        const isOfficialHoliday = officialHolidays.includes(dateStr);
+        const isOfficialWorkday = officialWorkdays.includes(dateStr);
+        const isForcedWork = forceWorkDates.includes(dateStr);
+        const isForcedRest = excludeDates.includes(dateStr);
+        
+        // 选中样式高亮
+        if (dateStr === selectedCalendarDate) {
+          cell.classList.add('selected-for-reason');
+        }
+        
+        // 样式与徽章 (优先级：强制上班 > 强制不上班 > 法定假期 > 法定补班 > 常规工作周)
+        if (isForcedWork) {
+          cell.classList.add('workday');
+          const reason = leaveReasons[dateStr] || "上班";
+          const shortReason = reason.substring(0, 2);
+          cell.innerHTML = `<span class="cal-date-num">${day}</span><span class="cal-badge" title="强制打卡理由：${reason}">${shortReason}</span>`;
+        } else if (isForcedRest) {
+          cell.classList.add('excluded');
+          const reason = leaveReasons[dateStr] || "不上班";
+          const shortReason = reason.substring(0, 2);
+          cell.innerHTML = `<span class="cal-date-num">${day}</span><span class="cal-badge" title="拦截不打卡理由：${reason}">${shortReason}</span>`;
+        } else if (isOfficialHoliday) {
+          cell.classList.add('holiday');
+          const name = (yearHolidays.names && yearHolidays.names[dateStr]) || "休";
+          const shortName = name.replace("节", "").substring(0, 2);
+          cell.innerHTML = `<span class="cal-date-num">${day}</span><span class="cal-badge" title="${name}">${shortName}</span>`;
+        } else if (isOfficialWorkday) {
+          cell.classList.add('workday');
+          const name = (yearHolidays.names && yearHolidays.names[dateStr]) || "班";
+          const shortName = name.replace("调休", "").replace("补班", "").replace("节", "").substring(0, 2) || "班";
+          cell.innerHTML = `<span class="cal-date-num">${day}</span><span class="cal-badge" title="${name}">${shortName}</span>`;
+        } else if (workdays.includes(wday)) {
+          cell.classList.add('active-workday');
+        }
+        
+        if (!cell.innerHTML) {
+          cell.innerHTML = `<span class="cal-date-num">${day}</span>`;
+        }
+        
+        // 绑定点击事件，允许选择日期进行排班管理
+        cell.onclick = function() {
+          selectCalendarDate(dateStr);
+        };
+        
+        grid.appendChild(cell);
+      }
+      
+      // 3. 渲染下月期初占位补齐
+      const currentGridCount = startOffset + totalDays;
+      const nextMonthOffset = currentGridCount % 7 === 0 ? 0 : 7 - (currentGridCount % 7);
+      for (let day = 1; day <= nextMonthOffset; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell other-month';
+        cell.innerHTML = `<span class="cal-date-num">${day}</span>`;
+        grid.appendChild(cell);
+      }
+    }
+
+    // 选择指定日期，进行排班操作及备注回显
+    function selectCalendarDate(dateStr) {
+      selectedCalendarDate = dateStr;
+      
+      // 更新下方选中日期文本
+      document.getElementById('selected-leave-date-label').innerText = dateStr;
+      
+      // 显示操作按钮组与输入框
+      document.getElementById('calendar-actions-group').style.display = 'flex';
+      
+      // 回显备注
+      const scheduler = rawConfig.scheduler || {};
+      const leaveReasons = scheduler.leave_reasons || {};
+      const currentReason = leaveReasons[dateStr] || '';
+      document.getElementById('input-leave-reason').value = currentReason;
+      
+      // 突出显示当前选中的排班状态按钮
+      const forceWorkDates = scheduler.force_work_dates || [];
+      const excludeDates = scheduler.exclude_dates || [];
+      
+      const btnWork = document.getElementById('btn-action-work');
+      const btnRest = document.getElementById('btn-action-rest');
+      const btnDefault = document.getElementById('btn-action-default');
+      
+      // 重置默认样式
+      btnWork.style.border = '';
+      btnWork.style.background = '';
+      btnRest.style.border = '';
+      btnRest.style.background = '';
+      btnDefault.style.border = '';
+      btnDefault.style.background = '';
+      
+      if (forceWorkDates.includes(dateStr)) {
+        btnWork.style.border = '2px solid var(--accent-blue)';
+        btnWork.style.background = 'rgba(0, 113, 227, 0.25)';
+      } else if (excludeDates.includes(dateStr)) {
+        btnRest.style.border = '2px solid var(--accent-red)';
+        btnRest.style.background = 'rgba(255, 59, 48, 0.25)';
+      } else {
+        btnDefault.style.border = '2px solid var(--text-main)';
+        btnDefault.style.background = 'rgba(255, 255, 255, 0.15)';
+      }
+      
+      // 刷新日历网格，使选中的格子获得高亮边框样式
+      renderCalendar();
+    }
+
+    // 设置某一日期的排班状态
+    function setDayStatus(status) {
+      if (!selectedCalendarDate) return;
+      
+      rawConfig.scheduler = rawConfig.scheduler || {};
+      let forceWorkDates = rawConfig.scheduler.force_work_dates || [];
+      let excludeDates = rawConfig.scheduler.exclude_dates || [];
+      
+      // 从两个列表中都先过滤掉当前日期，避免冲突
+      forceWorkDates = forceWorkDates.filter(d => d !== selectedCalendarDate);
+      excludeDates = excludeDates.filter(d => d !== selectedCalendarDate);
+      
+      if (status === 'work') {
+        forceWorkDates.push(selectedCalendarDate);
+        appendStatusToTerminal("已将 " + selectedCalendarDate + " 设为强制上班日，当天将强制执行自动化打卡。");
+      } else if (status === 'rest') {
+        excludeDates.push(selectedCalendarDate);
+        appendStatusToTerminal("已将 " + selectedCalendarDate + " 设为请假排班排除日，当天将强制不打卡。");
+      } else if (status === 'default') {
+        appendStatusToTerminal("已将 " + selectedCalendarDate + " 恢复默认打卡规则判定。");
+      }
+      
+      rawConfig.scheduler.force_work_dates = forceWorkDates;
+      rawConfig.scheduler.exclude_dates = excludeDates;
+      
+      // 静默同步并重新选中以刷新状态
+      saveOnlyQuiet();
+      selectCalendarDate(selectedCalendarDate);
+    }
+
+    // 保存选中日期的自定义备注原因
+    function saveLeaveReason() {
+      if (!selectedCalendarDate) return;
+      
+      rawConfig.scheduler = rawConfig.scheduler || {};
+      rawConfig.scheduler.leave_reasons = rawConfig.scheduler.leave_reasons || {};
+      
+      const reasonInput = document.getElementById('input-leave-reason').value.trim();
+      if (reasonInput) {
+        rawConfig.scheduler.leave_reasons[selectedCalendarDate] = reasonInput;
+        appendStatusToTerminal("已保存 " + selectedCalendarDate + " 的备注理由: " + reasonInput);
+      } else {
+        delete rawConfig.scheduler.leave_reasons[selectedCalendarDate];
+        appendStatusToTerminal("已清空 " + selectedCalendarDate + " 的备注理由。");
+      }
+      
+      saveOnlyQuiet();
+      selectCalendarDate(selectedCalendarDate);
+    }
+
+    // 智能同步官方节假日
+    function syncHolidays() {
+      const btn = document.getElementById('btn-sync-holidays');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = "⏳ 正在更新...";
+      }
+      
+      appendStatusToTerminal("正在向网络同步 " + currentYear + " 年的官方节假日数据...");
+      
+      fetch('/api/updateHolidays', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ year: String(currentYear) })
+      })
+      .then(res => res.json())
+      .then(function(res) {
+        if (res.success) {
+          appendStatusToTerminal("同步成功：" + res.message);
+          fetchConfig();
+        } else {
+          appendStatusToTerminal("同步失败：" + res.message);
+        }
+      })
+      .catch(function(err) {
+        appendStatusToTerminal("同步失败：网络连接异常 (" + err + ")");
+      })
+      .finally(function() {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = "🔄 智能更新";
+        }
+      });
+    }
+
+    // 星期排班更新
+    function saveWorkdays() {
+      let workdays = [];
+      for (let i = 1; i <= 7; i++) {
+        if (document.getElementById('wd-' + i).checked) {
+          workdays.push(i);
+        }
+      }
+      rawConfig.scheduler = rawConfig.scheduler || {};
+      rawConfig.scheduler.workdays = workdays;
+      
+      saveOnlyQuiet();
+      appendStatusToTerminal("考勤打卡星期排班更新成功。");
+    }
+
+    // 跨月日历处理
+    function prevMonth() {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar();
+    }
+
+    function nextMonth() {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    }
+
+    // 渲染日志预览
+    function updatePreview() {
+      const issue = document.getElementById('issue-description').value;
+      const solved = document.getElementById('solved').value;
+      const tomorrow = document.getElementById('tomorrow-plan').value;
+      
+      let previewText = logTemplate
+        .replace('{issue}', issue)
+        .replace('{solved}', solved)
+        .replace('{tomorrow}', tomorrow);
+      
+      document.getElementById('log-preview-box').innerText = previewText;
+    }
+
+    // 收集表单数据
+    function collectConfigData() {
+      let data = JSON.parse(JSON.stringify(rawConfig));
+      data.clock_url = document.getElementById('clock-url').value.trim();
+      data.headless = document.getElementById('headless').checked;
+      
+      data.login = data.login || {};
+      data.login.enabled = true;
+      data.login.username = document.getElementById('username').value.trim();
+      data.login.password = document.getElementById('password').value;
+      
+      data.worklog = data.worklog || {};
+      data.worklog.enabled = true;
+      data.worklog.issue_description = document.getElementById('issue-description').value.trim();
+      data.worklog.solved = document.getElementById('solved').value;
+      data.worklog.tomorrow_plan = document.getElementById('tomorrow-plan').value.trim();
+      
+      data.gui = data.gui || {};
+      data.gui.close_browser_on_finish = document.getElementById('close-browser-on-finish').checked;
+      data.gui.auto_submit_worklog = document.getElementById('auto-submit-worklog').checked;
+      data.gui.browser_channel = document.getElementById('browser-channel').value;
+      data.gui.action_delay_ms = parseInt(document.getElementById('action-delay-ms').value, 10) || 800;
+      data.gui.auto_retry_on_failure = document.getElementById('auto-retry-on-failure').checked;
+      data.gui.max_full_retries = parseInt(document.getElementById('max-full-retries').value, 10) || 3;
+      
+      data.scheduler = data.scheduler || {};
+      data.scheduler.enabled = document.getElementById('scheduler-enabled').checked;
+      data.scheduler.run_at = document.getElementById('scheduler-run-at').value.trim() || '18:00';
+      data.scheduler.time_source = data.scheduler.time_source || 'system';
+      data.scheduler.run_once_per_day = data.scheduler.run_once_per_day !== false;
+      
+      // 收集桌宠参数
+      data.pet = data.pet || {};
+      data.pet.enabled = document.getElementById('pet-enabled').checked;
+      data.pet.minimize_to_pet = document.getElementById('minimize-to-pet').checked;
+      data.pet.show_status_bubble = document.getElementById('pet-status-bubble').checked;
+      data.pet.scale = parseInt(document.getElementById('pet-scale').value, 10) || 60;
+      data.pet.animation_interval_ms = parseInt(document.getElementById('pet-animation-interval').value, 10) || 210;
+      data.pet.opacity = parseInt(document.getElementById('pet-opacity').value, 10) || 85;
+      
+      return data;
+    }
+
+    // 保存配置并运行
+    function saveAndRun() {
+      const data = collectConfigData();
+      fetch('/api/saveConfig', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(res => res.json())
+      .then(function(res) {
+        if (res.success) {
+          appendStatusToTerminal("系统设置保存成功。");
+          fetchConfig();
+          fetch('/api/startAutomation', { method: 'POST' });
+        } else {
+          appendStatusToTerminal("保存失败：后台出错。");
+        }
+      });
+    }
+
+    // 运行模拟演示
+    function runDemo() {
+      const data = collectConfigData();
+      fetch('/api/saveConfig', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(res => res.json())
+      .then(function(res) {
+        if (res.success) {
+          appendStatusToTerminal("系统设置保存成功，开启演示流程。");
+          fetchConfig();
+          fetch('/api/startDemo', { method: 'POST' });
+        } else {
+          appendStatusToTerminal("保存失败：后台出错。");
+        }
+      });
+    }
+
+    // 仅保存配置
+    function saveOnly() {
+      const data = collectConfigData();
+      fetch('/api/saveConfig', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(res => res.json())
+      .then(function(res) {
+        if (res.success) {
+          appendStatusToTerminal("配置保存成功。系统参数与桌宠设置已热重载。");
+          fetchConfig();
+        } else {
+          appendStatusToTerminal("保存失败：后台出错。");
+        }
+      });
+    }
+
+    // 静默保存配置 (排班与请假)
+    function saveOnlyQuiet() {
+      fetch('/api/saveConfig', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(rawConfig)
+      })
+      .then(res => res.json())
+      .then(function(res) {
+        if (res.success) {
+          fetchConfig();
+        }
+      });
+    }
+
+    // 关闭确认弹窗
+    function handleCloseApp() {
+      document.getElementById('close-confirm-modal').style.display = 'flex';
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('close-confirm-modal').style.display = 'none';
+    }
+
+    function confirmCloseApp(action) {
+      fetch('/api/closeApp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: action })
+      })
+      .then(res => res.json())
+      .then(function(res) {
+        window.close();
+      })
+      .catch(function() {
+        window.close();
+      });
+    }
+
+    // 最小化为宠物
+    function handleMinimizeToPet() {
+      fetch('/api/minimizeToPet', { method: 'POST' })
+        .then(res => res.json())
+        .then(function(res) {
+          window.close();
+        })
+        .catch(function() {
+          window.close();
+        });
+    }
+
+    // 写入控制台终端
+    function appendStatusToTerminal(message) {
+      if (message === "__DONE__") {
+        document.getElementById('op-status-val').innerText = '已完成';
+        document.getElementById('op-progress-percent').innerText = '100%';
+        document.getElementById('op-progress-bar').style.width = '100%';
+        document.getElementById('mascot-bubble').innerText = '执行完成';
+        
+        setTimeout(fetchConfig, 1000);
+        return;
+      }
+      
+      document.getElementById('op-status-val').innerText = '运行中';
+      document.getElementById('op-progress-percent').innerText = '50%';
+      document.getElementById('op-progress-bar').style.width = '50%';
+      
+      document.getElementById('mascot-bubble').innerText = message.substring(0, 15);
+      
+      const term = document.getElementById('terminal-screen');
+      const div = document.createElement('div');
+      div.className = 'terminal-line';
+      
+      let colorClass = 'info';
+      if (message.includes('成功') || message.includes('完成') || message.includes('就绪') || message.includes('更新成功')) colorClass = 'success';
+      if (message.includes('失败') || message.includes('异常') || message.includes('错误')) colorClass = 'error';
+      
+      div.classList.add(colorClass);
+      
+      const timeStr = new Date().toLocaleTimeString();
+      div.innerHTML = `<span class="timestamp">[${timeStr}]</span> ${message}`;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function clearLogs() {
+      const term = document.getElementById('terminal-screen');
+      term.innerHTML = '<div class="terminal-line"><span class="timestamp">[系统]</span> 终端控制台已清空。</div>';
+    }
+
+    function reloadConsole() {
+      const term = document.getElementById('terminal-screen');
+      const div = document.createElement('div');
+      div.className = 'terminal-line';
+      div.innerHTML = `<span class="timestamp">[系统]</span> 重新载入运行日志...`;
+      term.appendChild(div);
+      fetch('/api/pollStatus', { method: 'POST' });
+    }
+  </script>
+</body>
+</html>

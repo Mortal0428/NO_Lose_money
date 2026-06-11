@@ -2,3 +2,4 @@ playwright
 plyer
 ddddocr
 Pillow
+pywebview

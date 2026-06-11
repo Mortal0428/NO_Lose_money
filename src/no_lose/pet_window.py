@@ -189,16 +189,21 @@ class PetWindow(tk.Toplevel):
         self.frame_index = 0
 
     def _tick(self) -> None:
-        current_frames = self.frames[self.animation_name]
-        self.avatar.configure(image=current_frames[self.frame_index])
-        self.frame_index = (self.frame_index + 1) % len(current_frames)
-        self.animation_job = self.after(self.options.animation_interval_ms, self._tick)
+        try:
+            if not self.winfo_exists():
+                return
+            current_frames = self.frames[self.animation_name]
+            self.avatar.configure(image=current_frames[self.frame_index])
+            self.frame_index = (self.frame_index + 1) % len(current_frames)
+            self.animation_job = self.after(self.options.animation_interval_ms, self._tick)
+        except Exception:
+            pass
 
     def _restart_tick(self) -> None:
         if self.animation_job is not None:
             try:
                 self.after_cancel(self.animation_job)
-            except tk.TclError:
+            except Exception:
                 pass
             self.animation_job = None
         self._tick()
@@ -232,4 +237,8 @@ class PetWindow(tk.Toplevel):
         self.on_exit()
 
     def _show_menu(self, event: tk.Event) -> None:
-        self.menu.tk_popup(event.x_root, event.y_root)
+        try:
+            if self.winfo_exists() and self.menu.winfo_exists():
+                self.menu.tk_popup(event.x_root, event.y_root)
+        except Exception:
+            pass
