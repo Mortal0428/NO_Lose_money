@@ -20,7 +20,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-DIST = ROOT / "dist" / "NoLoseMoney"
+DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 
 
@@ -33,7 +33,7 @@ def clean() -> None:
 def build() -> None:
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "NoLoseMoney.spec",
+        "NoLoseMoney_OneFile.spec",
         "--distpath", str(ROOT / "dist"),
         "--workpath", str(BUILD),
         "--noconfirm",
@@ -57,7 +57,7 @@ def main() -> None:
     copy_configs()
     print(f"[3/3] Done! Output: {DIST}")
     print(f"  Exe: {DIST / 'NoLoseMoney.exe'}")
-    print(f"  Distribute the entire folder: {DIST}")
+    print(f"  You can now distribute the single standalone executable: {DIST / 'NoLoseMoney.exe'}")
 
 
 if __name__ == "__main__":
