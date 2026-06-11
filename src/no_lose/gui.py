@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
+import sys
 import threading
 import tkinter as tk
 from datetime import datetime
+from pathlib import Path
 from tkinter import messagebox, ttk
 from typing import Any
 
@@ -45,6 +48,8 @@ class AppGui(tk.Tk):
         self._build_vars()
         self._build_ui()
         self._load_vars_from_config()
+        self._apply_icon()
+        self._tray_icon = None
         self.protocol("WM_DELETE_WINDOW", self._on_close_request)
         self.bind("<Unmap>", self._on_window_unmap)
         self.status_poll_job = self.after(200, self._poll_status)
@@ -84,6 +89,8 @@ class AppGui(tk.Tk):
         self.auto_retry_var = tk.BooleanVar(value=bool(gui.get("auto_retry_on_failure", True)))
         self.max_retries_var = tk.IntVar(value=int(gui.get("max_full_retries", 3)))
         self.use_system_browser_var = tk.StringVar(value=str(gui.get("browser_channel", "chromium")))
+        self.icon_style_var = tk.StringVar(value=str(gui.get("icon_style", "default")))
+        self.minimize_to_tray_var = tk.BooleanVar(value=bool(gui.get("minimize_to_tray", False)))
         self._cancel_event = threading.Event()
         self.scheduler_enabled_var = tk.BooleanVar(value=bool(scheduler.get("enabled", False)))
         self.scheduler_run_at_var = tk.StringVar(value=str(scheduler.get("run_at", self.raw_config.get("clock_out_time", "18:00"))))
@@ -383,6 +390,17 @@ class AppGui(tk.Tk):
                       state="readonly", width=12).pack(side=tk.LEFT, padx=(10, 4))
         ttk.Label(browser_row, text="chromium=内置, chrome/edge=系统已安装").pack(side=tk.LEFT)
 
+        # ── 图标与托盘 ──
+        _section("外观与托盘")
+        icon_row = ttk.Frame(root)
+        icon_row.pack(fill=tk.X, pady=(5, 0))
+        ttk.Label(icon_row, text="窗口图标").pack(side=tk.LEFT)
+        ttk.Combobox(icon_row, textvariable=self.icon_style_var,
+                      values=["default", "nolosemoney"],
+                      state="readonly", width=14).pack(side=tk.LEFT, padx=(10, 4))
+        ttk.Label(icon_row, text="default=经典, nolosemoney=黑白极简").pack(side=tk.LEFT)
+        _check("关闭时最小化到系统托盘（后台运行）", self.minimize_to_tray_var)
+
         # ── 工作日志提交 ──
         _section("工作日志提交")
         _radio(self.auto_submit_worklog_var, "填写完成后自动提交工作日志", True)
@@ -608,6 +626,8 @@ class AppGui(tk.Tk):
         gui["auto_retry_on_failure"] = bool(self.auto_retry_var.get())
         gui["max_full_retries"] = min(10, max(1, int(self.max_retries_var.get())))
         gui["browser_channel"] = str(self.use_system_browser_var.get())
+        gui["icon_style"] = str(self.icon_style_var.get())
+        gui["minimize_to_tray"] = bool(self.minimize_to_tray_var.get())
 
         scheduler = data.setdefault("scheduler", {})
         scheduler["enabled"] = bool(self.scheduler_enabled_var.get())
@@ -828,6 +848,12 @@ class AppGui(tk.Tk):
         self._destroy_safely()
 
     def _destroy_safely(self) -> None:
+        if self._tray_icon is not None:
+            try:
+                self._tray_icon.stop()
+            except Exception:
+                pass
+            self._tray_icon = None
         for job_name in ("auto_close_job", "status_poll_job", "scheduler_poll_job"):
             job = getattr(self, job_name)
             if job is not None:
@@ -838,11 +864,26 @@ class AppGui(tk.Tk):
                 setattr(self, job_name, None)
         self.destroy()
 
-    def _on_window_unmap(self, event: tk.Event) -> None:
-        if event.widget is self and self.state() == "iconic" and self.pet_enabled_var.get() and self.minimize_to_pet_var.get():
-            self.after(50, self._show_pet)
+    def _apply_icon(self) -> None:
+        style = str(self.raw_config.get("gui", {}).get("icon_style", "default"))
+        assets_dir = Path(__file__).resolve().parent / "assets"
+        if not assets_dir.is_dir():
+            assets_dir = Path(os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]) / "assets"
+        if style == "nolosemoney":
+            ico = assets_dir / "NoLoseMoney_alt.ico"
+        else:
+            ico = assets_dir / "NoLoseMoney.ico"
+        if ico.exists():
+            try:
+                self.iconbitmap(str(ico))
+            except tk.TclError:
+                pass
+        self._icon_ico_path = ico
 
     def _on_close_request(self) -> None:
+        if self.minimize_to_tray_var.get():
+            self._minimize_to_tray()
+            return
         if self.pet_enabled_var.get() and self.minimize_to_pet_var.get():
             self._show_pet()
             return
@@ -853,6 +894,54 @@ class AppGui(tk.Tk):
             self.after_cancel(self.auto_close_job)
             self.auto_close_job = None
         self._destroy_safely()
+
+    def _minimize_to_tray(self) -> None:
+        """Hide window and show system tray icon."""
+        try:
+            import pystray
+            from PIL import Image as PilImage
+        except ImportError:
+            messagebox.showwarning("缺少依赖", "系统托盘功能需要 pystray 和 Pillow。\n请执行: pip install pystray")
+            return
+
+        self.withdraw()
+
+        ico_path = getattr(self, "_icon_ico_path", None)
+        if ico_path and ico_path.exists():
+            tray_image = PilImage.open(str(ico_path))
+        else:
+            tray_image = PilImage.new("RGB", (64, 64), (30, 30, 30))
+
+        def on_restore(icon, item):
+            icon.stop()
+            self._tray_icon = None
+            self.after(0, self._restore_from_tray)
+
+        def on_exit(icon, item):
+            icon.stop()
+            self._tray_icon = None
+            self.after(0, self._destroy_safely)
+
+        menu = pystray.Menu(
+            pystray.MenuItem("打开主窗口", on_restore, default=True),
+            pystray.MenuItem("退出", on_exit),
+        )
+
+        self._tray_icon = pystray.Icon(
+            "NoLoseMoney",
+            tray_image,
+            "No Lose Money",
+            menu,
+        )
+        threading.Thread(target=self._tray_icon.run, daemon=True).start()
+
+    def _restore_from_tray(self) -> None:
+        self.deiconify()
+        self.lift()
+
+    def _on_window_unmap(self, event: tk.Event) -> None:
+        if event.widget is self and self.state() == "iconic" and self.pet_enabled_var.get() and self.minimize_to_pet_var.get():
+            self.after(50, self._show_pet)
 
 
 def main() -> None:

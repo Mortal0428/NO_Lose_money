@@ -14,6 +14,7 @@ a = Analysis(
     datas=[
         (str(src / "assets"), "no_lose/assets"),
         ("E:\\python\\Lib\\site-packages\\playwright\\driver", "playwright/driver"),
+        ("E:\\python\\Lib\\site-packages\\ddddocr\\*.onnx", "ddddocr"),
     ],
     hiddenimports=[
         "no_lose",
@@ -30,6 +31,8 @@ a = Analysis(
         "playwright",
         "PIL",
         "plyer",
+        "pystray",
+        "pystray._base",
     ],
     hookspath=[],
     hooksconfig={},

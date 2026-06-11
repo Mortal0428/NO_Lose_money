@@ -447,6 +447,7 @@ def _detect_system_browser():
 
 def _ensure_chromium():
     """Check if Playwright chromium browser is installed, install if missing."""
+    import os
     import subprocess
     import sys
     from pathlib import Path
@@ -484,11 +485,21 @@ def _ensure_chromium():
 
 def _new_browser_context(playwright, config: AppConfig):
     channel = config.gui.browser_channel
-    channel_value = None if channel == "chromium" else channel
 
-    # Auto-install Chromium if using bundled browser
+    # In frozen (exe) builds, bundled chromium is not available.
+    # Auto-detect system Edge/Chrome as fallback.
     if channel == "chromium":
-        _ensure_chromium()
+        if getattr(sys, "frozen", False):
+            system_browser = _detect_system_browser()
+            if system_browser is None:
+                raise RuntimeError(
+                    "打包版未内置 Chromium 浏览器，且系统未检测到 Edge/Chrome。\n"
+                    "请在设置中切换浏览器引擎为 chrome 或 msedge，"
+                    "或在系统中安装 Microsoft Edge / Google Chrome。"
+                )
+            channel = system_browser
+
+    channel_value = None if channel == "chromium" else channel
 
     try:
         return playwright.chromium.launch_persistent_context(

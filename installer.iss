@@ -31,5 +31,4 @@ Name: "{group}\卸载 No Lose Money"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\No Lose Money"; Filename: "{app}\NoLoseMoney.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{cmd}"; Parameters: "/C taskkill /f /im explorer.exe 2>nul & del /a /q ""%localappdata%\IconCache.db"" 2>nul & start explorer.exe"; Description: "刷新桌面图标缓存"; Flags: runhidden
 Filename: "{app}\NoLoseMoney.exe"; Description: "启动 No Lose Money"; Flags: nowait postinstall skipifsilent

@@ -68,6 +68,8 @@ class GuiConfig:
     auto_retry_on_failure: bool
     max_full_retries: int
     browser_channel: str
+    icon_style: str
+    minimize_to_tray: bool
 
 
 @dataclass(frozen=True)
@@ -170,6 +172,8 @@ def load_config(path: Path | None = None) -> AppConfig:
             auto_retry_on_failure=bool(gui.get("auto_retry_on_failure", True)),
             max_full_retries=int(gui.get("max_full_retries", 3)),
             browser_channel=str(gui.get("browser_channel", "chromium")),
+            icon_style=str(gui.get("icon_style", "default")),
+            minimize_to_tray=bool(gui.get("minimize_to_tray", False)),
         ),
         scheduler=SchedulerConfig(
             enabled=bool(scheduler.get("enabled", False)),
