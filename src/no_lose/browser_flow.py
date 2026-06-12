@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import TypeVar
 
 from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, sync_playwright
@@ -514,15 +515,35 @@ def _new_browser_context(playwright, config: AppConfig):
 
     channel_value = None if channel == "chromium" else channel
 
+    # Clean up SingletonLock to avoid Edge launch hang in frozen builds
+    lock_file = config.browser_profile_dir / "SingletonLock"
+    if lock_file.exists():
+        try:
+            lock_file.unlink()
+        except Exception:
+            pass
+
+    stable_args = [
+        "--no-sandbox",
+        "--disable-extensions",
+        "--disable-gpu",
+        "--disable-dev-shm-usage",
+    ]
+
     try:
         return playwright.chromium.launch_persistent_context(
             user_data_dir=str(config.browser_profile_dir),
             headless=config.headless,
             viewport={"width": 1366, "height": 900},
             channel=channel_value,
+            args=stable_args,
         )
     except Exception:
-        browser = playwright.chromium.launch(headless=config.headless, channel=channel_value)
+        browser = playwright.chromium.launch(
+            headless=config.headless,
+            channel=channel_value,
+            args=stable_args,
+        )
         return browser.new_context(viewport={"width": 1366, "height": 900})
 
 

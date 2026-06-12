@@ -27,7 +27,18 @@ BUILD = ROOT / "build"
 def clean() -> None:
     for d in (BUILD, DIST):
         if d.exists():
-            shutil.rmtree(d)
+            try:
+                shutil.rmtree(d)
+            except Exception as e:
+                print(f"提示：无法完全清空 {d} 目录，可能部分文件被占用：{e}")
+                if d == DIST:
+                    exe_file = d / "NoLoseMoney.exe"
+                    if exe_file.exists():
+                        try:
+                            exe_file.unlink()
+                        except Exception as ex:
+                            print(f"错误：无法删除输出目标程序 {exe_file}，请确保程序已完全退出！")
+                            raise ex
 
 
 def build() -> None:
