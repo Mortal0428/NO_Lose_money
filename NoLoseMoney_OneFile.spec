@@ -3,6 +3,11 @@
 
 import os
 from pathlib import Path
+import playwright
+import ddddocr
+
+playwright_driver_path = str(Path(playwright.__file__).resolve().parent / "driver")
+ddddocr_onnx_pattern = str(Path(ddddocr.__file__).resolve().parent / "*.onnx")
 
 block_cipher = None
 src = Path("src/no_lose")
@@ -13,8 +18,8 @@ a = Analysis(
     binaries=[],
     datas=[
         (str(src / "assets"), "no_lose/assets"),
-        ("E:\\python\\Lib\\site-packages\\playwright\\driver", "playwright/driver"),
-        ("E:\\python\\Lib\\site-packages\\ddddocr\\*.onnx", "ddddocr"),
+        (playwright_driver_path, "playwright/driver"),
+        (ddddocr_onnx_pattern, "ddddocr"),
     ],
     hiddenimports=[
         "no_lose",

@@ -500,18 +500,33 @@ def _new_browser_context(playwright, config: AppConfig):
     if channel not in ("chrome", "msedge", "chromium"):
         channel = "msedge"
 
-    # In frozen (exe) builds, ALWAYS detect the actual system browser
-    # regardless of config value, to prevent hangs when configured
-    # browser (e.g. "chrome") is not installed on the target machine.
+    # In frozen (exe) builds, check if the configured browser exists on the system.
+    # If it is not found, fallback to automated detection.
     if getattr(sys, "frozen", False):
-        system_browser = _detect_system_browser()
-        if system_browser is not None:
-            channel = system_browser
-        else:
-            raise RuntimeError(
-                "打包版未检测到系统安装的 Edge 或 Chrome 浏览器。\n"
-                "请在系统中安装 Microsoft Edge 或 Google Chrome。"
-            )
+        import os
+        configured_exists = False
+        if channel == "msedge":
+            configured_exists = any(os.path.isfile(os.path.expandvars(p)) for p in [
+                r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
+                r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"
+            ])
+        elif channel == "chrome":
+            configured_exists = any(os.path.isfile(os.path.expandvars(p)) for p in [
+                r"%ProgramFiles%\Google\Chrome\Application\chrome.exe",
+                r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
+            ])
+        elif channel == "chromium":
+            configured_exists = True
+
+        if not configured_exists:
+            system_browser = _detect_system_browser()
+            if system_browser is not None:
+                channel = system_browser
+            else:
+                raise RuntimeError(
+                    "打包版未检测到系统安装的 Edge 或 Chrome 浏览器。\n"
+                    "请在系统中安装 Microsoft Edge 或 Google Chrome。"
+                )
     elif channel == "chromium":
         pass  # dev environment, use bundled chromium directly
 

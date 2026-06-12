@@ -291,15 +291,24 @@ class AppGui:
 
     def load_raw_config(self) -> dict[str, Any]:
         path = self.config_path if self.config_path.exists() else EXAMPLE_CONFIG_PATH
-        with path.open("r", encoding="utf-8") as file:
-            return json.load(file)
+        try:
+            with path.open("r", encoding="utf-8") as file:
+                return json.load(file)
+        except Exception:
+            try:
+                with EXAMPLE_CONFIG_PATH.open("r", encoding="utf-8") as file:
+                    return json.load(file)
+            except Exception:
+                return {}
 
     def save_config(self, data: dict[str, Any]) -> bool:
+        temp_path = self.config_path.with_suffix(".tmp")
         try:
             self.config_path.parent.mkdir(parents=True, exist_ok=True)
-            with self.config_path.open("w", encoding="utf-8") as file:
+            with temp_path.open("w", encoding="utf-8") as file:
                 json.dump(data, file, ensure_ascii=False, indent=2)
                 file.write("\n")
+            temp_path.replace(self.config_path)
             self.status_queue.put("配置保存成功。")
             
             # If pet window is alive, update its options on the fly!
@@ -318,6 +327,11 @@ class AppGui:
                 
             return True
         except Exception as exc:
+            if temp_path.exists():
+                try:
+                    temp_path.unlink()
+                except Exception:
+                    pass
             self.status_queue.put(f"配置保存失败：{exc}")
             return False
 
