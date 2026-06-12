@@ -98,7 +98,10 @@ def _patch_config_path() -> None:
 
 def main() -> None:
     _patch_config_path()
-    from no_lose.gui_v2 import main as gui_main
+    if "--legacy" in sys.argv or "--old" in sys.argv:
+        from no_lose.gui import main as gui_main
+    else:
+        from no_lose.gui_v2 import main as gui_main
     gui_main()
 
 
