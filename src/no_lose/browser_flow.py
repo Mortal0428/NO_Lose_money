@@ -500,18 +500,20 @@ def _new_browser_context(playwright, config: AppConfig):
     if channel not in ("chrome", "msedge", "chromium"):
         channel = "msedge"
 
-    # In frozen (exe) builds, bundled chromium is not available.
-    # Auto-detect system Edge/Chrome as fallback.
-    if channel == "chromium":
-        if getattr(sys, "frozen", False):
-            system_browser = _detect_system_browser()
-            if system_browser is None:
-                raise RuntimeError(
-                    "打包版未内置 Chromium 浏览器，且系统未检测到 Edge/Chrome。\n"
-                    "请在设置中切换浏览器引擎为 chrome 或 msedge，"
-                    "或在系统中安装 Microsoft Edge / Google Chrome。"
-                )
+    # In frozen (exe) builds, ALWAYS detect the actual system browser
+    # regardless of config value, to prevent hangs when configured
+    # browser (e.g. "chrome") is not installed on the target machine.
+    if getattr(sys, "frozen", False):
+        system_browser = _detect_system_browser()
+        if system_browser is not None:
             channel = system_browser
+        else:
+            raise RuntimeError(
+                "打包版未检测到系统安装的 Edge 或 Chrome 浏览器。\n"
+                "请在系统中安装 Microsoft Edge 或 Google Chrome。"
+            )
+    elif channel == "chromium":
+        pass  # dev environment, use bundled chromium directly
 
     channel_value = None if channel == "chromium" else channel
 
@@ -537,12 +539,14 @@ def _new_browser_context(playwright, config: AppConfig):
             viewport={"width": 1366, "height": 900},
             channel=channel_value,
             args=stable_args,
+            timeout=30000,
         )
     except Exception:
         browser = playwright.chromium.launch(
             headless=config.headless,
             channel=channel_value,
             args=stable_args,
+            timeout=30000,
         )
         return browser.new_context(viewport={"width": 1366, "height": 900})
 

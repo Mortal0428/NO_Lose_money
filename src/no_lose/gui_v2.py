@@ -33,6 +33,14 @@ def launch_browser_app(url: str) -> subprocess.Popen | None:
         profile_dir = Path(__file__).resolve().parent / "runtime" / "gui-profile"
     profile_dir.mkdir(parents=True, exist_ok=True)
     
+    # Clean up SingletonLock to avoid browser launch hang after abnormal exit
+    lock_file = profile_dir / "SingletonLock"
+    if lock_file.exists():
+        try:
+            lock_file.unlink()
+        except Exception:
+            pass
+    
     candidates = [
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -703,7 +711,7 @@ class AppGui:
         self.tk_queue.put(_hide)
         
         # Relaunch browser app window
-        url = f"http://localhost:{self.port}"
+        url = f"http://127.0.0.1:{self.port}"
         self.browser_proc = launch_browser_app(url)
         self.close_requested_via_api = False
 
@@ -811,7 +819,7 @@ def main() -> None:
     app.active_threads.append(t_http)
     
     # Relaunch browser app window
-    url = f"http://localhost:{app.port}"
+    url = f"http://127.0.0.1:{app.port}"
     app.browser_proc = launch_browser_app(url)
     
     app.check_job = None
