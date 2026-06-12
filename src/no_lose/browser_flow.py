@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import base64
 import re
+import sys
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TypeVar
 
-import ddddocr
 from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, sync_playwright
 
 from no_lose.audit_log import write_event
@@ -227,6 +227,15 @@ _ocr_instance = None
 def _get_ocr():
     global _ocr_instance
     if _ocr_instance is None:
+        try:
+            import ddddocr
+        except ImportError as exc:
+            raise RuntimeError(
+                "导入验证码识别模块 ddddocr 失败。\n"
+                "这通常是因为当前 Windows 系统缺少 Microsoft Visual C++ Redistributable 运行库。\n"
+                "请下载并安装 VC++ 运行库：https://aka.ms/vs/17/release/vc_redist.x64.exe\n"
+                f"错误详情：{exc}"
+            ) from exc
         _ocr_instance = ddddocr.DdddOcr(show_ad=False)
     return _ocr_instance
 
@@ -485,6 +494,10 @@ def _ensure_chromium():
 
 def _new_browser_context(playwright, config: AppConfig):
     channel = config.gui.browser_channel
+    
+    # Safe fallback for unsupported browser channels
+    if channel not in ("chrome", "msedge", "chromium"):
+        channel = "msedge"
 
     # In frozen (exe) builds, bundled chromium is not available.
     # Auto-detect system Edge/Chrome as fallback.

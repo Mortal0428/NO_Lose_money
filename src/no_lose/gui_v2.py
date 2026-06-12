@@ -25,7 +25,12 @@ from no_lose.time_source import format_countdown, get_current_time, seconds_unti
 
 def launch_browser_app(url: str) -> subprocess.Popen | None:
     """Launch Microsoft Edge or Google Chrome in standalone App mode with isolated profile."""
-    profile_dir = Path(__file__).resolve().parent / "runtime" / "gui-profile"
+    # Ensure profile_dir is outside the temporary _MEIPASS folder in frozen builds
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        profile_dir = exe_dir / "runtime" / "gui-profile"
+    else:
+        profile_dir = Path(__file__).resolve().parent / "runtime" / "gui-profile"
     profile_dir.mkdir(parents=True, exist_ok=True)
     
     candidates = [
@@ -450,7 +455,8 @@ class AppGui:
             try:
                 config = load_config(self.config_path)
                 if not config.scheduler.enabled:
-                    time.sleep(5)
+                    if self.kill_flag.wait(5):
+                        break
                     continue
 
                 current = get_current_time(config.scheduler.time_source)
@@ -508,7 +514,8 @@ class AppGui:
                     should_trigger = False
 
                 if not should_trigger:
-                    time.sleep(5)
+                    if self.kill_flag.wait(5):
+                        break
                     continue
 
                 # Check if we should trigger run now
@@ -521,10 +528,18 @@ class AppGui:
 
             except Exception:
                 pass
-            time.sleep(5)
+            if self.kill_flag.wait(5):
+                break
 
     def close(self) -> None:
         self.kill_flag.set()
+        self._cancel_event.set()
+        
+        # Join active threads to release file locks (like playwright node driver) before exiting
+        for t in list(self.active_threads):
+            if t.is_alive() and t != threading.current_thread():
+                t.join(timeout=1.0)
+                
         if hasattr(self, "poll_job") and self.poll_job is not None:
             try:
                 self.tk_root.after_cancel(self.poll_job)
@@ -556,6 +571,11 @@ class AppGui:
         sys.exit(0)
 
     def show_pet(self) -> None:
+        cfg = self.load_raw_config()
+        if not cfg.get("pet", {}).get("enabled", True):
+            self.close()
+            return
+
         if self.tk_queue is None:
             return
             
@@ -782,7 +802,7 @@ def main() -> None:
     
     # Start local HTTP server in background thread
     def start_http():
-        server_address = ("", app.port)
+        server_address = ("127.0.0.1", app.port)
         with socketserver.TCPServer(server_address, AppHTTPRequestHandler) as httpd:
             httpd.serve_forever()
             
@@ -803,6 +823,13 @@ def main() -> None:
                 
                 # Check if it was closed via API (/api/closeApp or /api/minimizeToPet)
                 if app.close_requested_via_api:
+                    return
+                
+                # Check if pet is enabled
+                cfg = app.load_raw_config()
+                pet_enabled = cfg.get("pet", {}).get("enabled", True)
+                if not pet_enabled:
+                    app.close()
                     return
                 
                 # Otherwise, native window closed. Show popup on main thread.

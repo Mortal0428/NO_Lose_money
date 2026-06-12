@@ -1593,6 +1593,12 @@
       document.getElementById('minimize-to-pet').checked = !!pet.minimize_to_pet;
       document.getElementById('pet-status-bubble').checked = !!pet.show_status_bubble;
       
+      // 控制左侧边栏桌宠入口的显示/隐藏
+      const mascotContainer = document.querySelector('.mascot-container');
+      if (mascotContainer) {
+        mascotContainer.style.display = (pet.enabled !== false) ? 'flex' : 'none';
+      }
+      
       const scale = pet.scale || 60;
       document.getElementById('pet-scale').value = scale;
       document.getElementById('val-pet-scale').innerText = scale + '%';
@@ -2136,6 +2142,10 @@
 
     // 关闭确认弹窗
     function handleCloseApp() {
+      if (rawConfig && rawConfig.pet && rawConfig.pet.enabled === false) {
+        confirmCloseApp('close');
+        return;
+      }
       document.getElementById('close-confirm-modal').style.display = 'flex';
     }
 

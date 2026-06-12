@@ -67,7 +67,7 @@ def _patch_config_path() -> None:
                     "action_delay_ms": 800,
                     "auto_retry_on_failure": True,
                     "max_full_retries": 3,
-                    "browser_channel": "firefox"
+                    "browser_channel": "msedge"
                 },
                 "scheduler": {
                     "enabled": True,
